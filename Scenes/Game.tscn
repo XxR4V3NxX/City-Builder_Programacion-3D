@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://sumf85hy48wa" path="res://Scripts/building_placer.gd" id="2_gl6un"]
 [ext_resource type="Script" uid="uid://bxk24mmgrfqyc" path="res://Scripts/camera_controller.gd" id="2_j5yw3"]
 [ext_resource type="Script" uid="uid://bueyrlapgw0gn" path="res://Scripts/build_menu.gd" id="4_kldst"]
+
 [sub_resource type="PlaneMesh" id="PlaneMesh_0hqpg"]
 size = Vector2(100, 100)
 
@@ -11,6 +12,10 @@ size = Vector2(100, 100)
 size = Vector3(100, 0.1, 100)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_naranja"]
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
 bg_color = Color(0.93, 0.52, 0.15, 1)
 border_width_left = 2
 border_width_top = 2
@@ -21,10 +26,6 @@ corner_radius_top_left = 10
 corner_radius_top_right = 10
 corner_radius_bottom_right = 10
 corner_radius_bottom_left = 10
-content_margin_left = 14.0
-content_margin_top = 8.0
-content_margin_right = 14.0
-content_margin_bottom = 8.0
 
 [node name="World" type="Node3D" unique_id=108470096]
 
