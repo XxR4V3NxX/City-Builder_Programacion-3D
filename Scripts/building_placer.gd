@@ -13,7 +13,7 @@ extends Node3D
 # ============================================================
 
 @onready var camera: Camera3D = $"../CameraRig/Camera3D"
-@onready var buildings_container: Node3D = $"../Buildings"
+@onready var buildings_container: Node3D = $"../Ground/Buildings"
 
 
 # ============================================================
@@ -194,14 +194,14 @@ func place_building() -> void:
 	# Crear edificio real
 	var building: Node3D = selected_building.instantiate()
 
-	# Colocar edificio
+	# Añadirlo al contenedor de edificios primero
+	buildings_container.add_child(building)
+
+	# Colocar edificio (después de entrar al árbol)
 	building.global_position = grid_position
 
 	# Aplicar rotación
 	building.rotation.y = deg_to_rad(rotation_y)
-
-	# Añadirlo al contenedor de edificios
-	buildings_container.add_child(building)
 
 	# Registrar celda como ocupada
 	buildings[cell] = building
