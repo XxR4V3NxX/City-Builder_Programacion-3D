@@ -30,23 +30,25 @@ const COLOR_COST_BAD: Color = Color(0.62, 0.05, 0.05)
 
 
 # Edificios disponibles en la barra (nombre, escena y costo)
+#Cambiar pricing y requisitos para residencias 
+#si se genera un mapa prehecho se pueden usar bloques
 var _buildings: Array = [
-	{"name": "Casa A", "scene": "res://Scenes/Buildings/Building_A2.tscn", "cost": 150},
-	{"name": "Casa B", "scene": "res://Scenes/Buildings/Building_B2.tscn", "cost": 150},
-	{"name": "Casa C", "scene": "res://Scenes/Buildings/Building_C2.tscn", "cost": 200},
-	{"name": "Casa D", "scene": "res://Scenes/Buildings/Building_D2.tscn", "cost": 200},
-	{"name": "Casa E", "scene": "res://Scenes/Buildings/Building_E2.tscn", "cost": 250},
-	{"name": "Casa F", "scene": "res://Scenes/Buildings/Building_F2.tscn", "cost": 250},
-	{"name": "Casa G", "scene": "res://Scenes/Buildings/Building_G2.tscn", "cost": 300},
-	{"name": "Casa H", "scene": "res://Scenes/Buildings/Building_H2.tscn", "cost": 300},
-	{"name": "Bloque A", "scene": "res://Scenes/Buildings/Build_A.tscn", "cost": 500},
-	{"name": "Bloque B", "scene": "res://Scenes/Buildings/Build_B.tscn", "cost": 500},
-	{"name": "Bloque C", "scene": "res://Scenes/Buildings/Build_C.tscn", "cost": 600},
-	{"name": "Bloque D", "scene": "res://Scenes/Buildings/Build_D.tscn", "cost": 600},
-	{"name": "Bloque E", "scene": "res://Scenes/Buildings/Build_E.tscn", "cost": 700},
-	{"name": "Bloque F", "scene": "res://Scenes/Buildings/Build_F.tscn", "cost": 700},
-	{"name": "Bloque G", "scene": "res://Scenes/Buildings/Build_G.tscn", "cost": 800},
-	{"name": "Bloque H", "scene": "res://Scenes/Buildings/Build_H.tscn", "cost": 800},
+	{"name": "Tienda", "scene": "res://Scenes/Buildings/Building_A2.tscn", "cost": 150},
+	{"name": "Residencia LVL 1", "scene": "res://Scenes/Buildings/Building_B2.tscn", "cost": 150},
+	{"name": "Residencia LVL 2", "scene": "res://Scenes/Buildings/Building_C2.tscn", "cost": 300},
+	{"name": "Residencia LVL 3", "scene": "res://Scenes/Buildings/Building_D2.tscn", "cost": 450},
+	{"name": "Tienda B", "scene": "res://Scenes/Buildings/Building_E2.tscn", "cost": 450},
+	{"name": "Residencia LVL 4", "scene": "res://Scenes/Buildings/Building_F2.tscn", "cost": 750},
+	{"name": "Residencia LVL 5", "scene": "res://Scenes/Buildings/Building_G2.tscn", "cost": 800},
+	{"name": "Residencia LVL 6", "scene": "res://Scenes/Buildings/Building_H2.tscn", "cost": 800},
+	#{"name": "Bloque A", "scene": "res://Scenes/Buildings/Build_A.tscn", "cost": 500},
+	#{"name": "Bloque B", "scene": "res://Scenes/Buildings/Build_B.tscn", "cost": 500},
+	#{"name": "Bloque C", "scene": "res://Scenes/Buildings/Build_C.tscn", "cost": 600},
+	#{"name": "Bloque D", "scene": "res://Scenes/Buildings/Build_D.tscn", "cost": 600},
+	#{"name": "Bloque E", "scene": "res://Scenes/Buildings/Build_E.tscn", "cost": 700},
+	#{"name": "Bloque F", "scene": "res://Scenes/Buildings/Build_F.tscn", "cost": 700},
+	#{"name": "Bloque G", "scene": "res://Scenes/Buildings/Build_G.tscn", "cost": 800},
+	#{"name": "Bloque H", "scene": "res://Scenes/Buildings/Build_H.tscn", "cost": 800},
 ]
 
 
@@ -312,16 +314,36 @@ func _update_money(value: int) -> void:
 		money_label.text = Economy.format(value)
 
 	# Bloquear las tarjetas que no se pueden pagar
+	var algo_costea: bool = false
+
 	for entry in _cards:
+
+		var card: Button = entry["card"]
+
+		if not is_instance_valid(card):
+			continue
 
 		var cost: int = int(entry["cost"])
 		var affordable: bool = value >= cost
 
-		var card: Button = entry["card"]
+		if affordable:
+			algo_costea = true
+
+		# Nunca bloquear una tarjeta que sigue presionada: primero el
+		# placer la suelta y el ButtonGroup queda en un estado limpio
+		if card.button_pressed and not affordable:
+			continue
+
 		card.disabled = not affordable
 
 		var cost_label: Label = entry["cost_label"]
-		cost_label.add_theme_color_override(
-			"font_color",
-			COLOR_COST_OK if affordable else COLOR_COST_BAD
-		)
+
+		if is_instance_valid(cost_label):
+			cost_label.add_theme_color_override(
+				"font_color",
+				COLOR_COST_OK if affordable else COLOR_COST_BAD
+			)
+
+	# Avisar en el saldo cuando no alcanza para nada
+	if not algo_costea and money_label != null:
+		money_label.text = "%s (sin fondos)" % Economy.format(value)

@@ -4,13 +4,27 @@
 [ext_resource type="Script" uid="uid://sumf85hy48wa" path="res://Scripts/building_placer.gd" id="2_gl6un"]
 [ext_resource type="Script" uid="uid://bxk24mmgrfqyc" path="res://Scripts/camera_controller.gd" id="2_j5yw3"]
 [ext_resource type="Script" uid="uid://bueyrlapgw0gn" path="res://Scripts/build_menu.gd" id="4_kldst"]
-[ext_resource type="StyleBox" path="res://Themes/ui_naranja.tres" id="5_naranja"]
-
 [sub_resource type="PlaneMesh" id="PlaneMesh_0hqpg"]
 size = Vector2(100, 100)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_6tldc"]
 size = Vector3(100, 0.1, 100)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_naranja"]
+bg_color = Color(0.93, 0.52, 0.15, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.55, 0.25, 0.05, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
 
 [node name="World" type="Node3D" unique_id=108470096]
 
@@ -49,7 +63,7 @@ offset_left = 16.0
 offset_top = 16.0
 offset_right = 16.0
 offset_bottom = 16.0
-theme_override_styles/panel = ExtResource("5_naranja")
+theme_override_styles/panel = SubResource("StyleBoxFlat_naranja")
 
 [node name="Money" type="Label" parent="UI/MoneyPanel" unique_id=154061320]
 layout_mode = 2
@@ -67,7 +81,7 @@ offset_top = 16.0
 offset_right = -16.0
 offset_bottom = 16.0
 grow_horizontal = 0
-theme_override_styles/panel = ExtResource("5_naranja")
+theme_override_styles/panel = SubResource("StyleBoxFlat_naranja")
 
 [node name="Hints" type="Label" parent="UI/HintsPanel" unique_id=1989642412]
 layout_mode = 2
@@ -85,7 +99,7 @@ anchor_bottom = 1.0
 offset_top = -178.0
 grow_horizontal = 2
 grow_vertical = 0
-theme_override_styles/panel = ExtResource("5_naranja")
+theme_override_styles/panel = SubResource("StyleBoxFlat_naranja")
 script = ExtResource("4_kldst")
 
 [node name="HBoxContainer" type="HBoxContainer" parent="UI/BuildMenu" unique_id=842937002]

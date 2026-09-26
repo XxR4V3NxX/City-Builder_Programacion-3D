@@ -200,8 +200,14 @@ func place_building() -> void:
 	if selected_building == null:
 		return
 
+	# Copiar referencias locales: Economy.spend() emite money_changed de
+	# forma síncrona, y _on_money_changed() puede llamar a cancel_building(),
+	# que pone selected_building en null a mitad de esta función.
+	var scene: PackedScene = selected_building
+	var cost: int = selected_cost
+
 	# No construir si el presupuesto no alcanza
-	if not Economy.can_afford(selected_cost):
+	if not Economy.can_afford(cost):
 		return
 
 	# Obtener posición del mouse
@@ -221,10 +227,10 @@ func place_building() -> void:
 		return
 
 	# Cobrar el edificio antes de construirlo
-	Economy.spend(selected_cost)
+	Economy.spend(cost)
 
 	# Crear edificio real
-	var building: Node3D = selected_building.instantiate()
+	var building: Node3D = scene.instantiate()
 
 	# Añadirlo al contenedor de edificios primero
 	buildings_container.add_child(building)
