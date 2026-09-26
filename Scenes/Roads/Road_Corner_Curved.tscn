@@ -1,0 +1,7 @@
+[gd_scene format=3 uid="uid://dmbvym3qqb6wt"]
+
+[ext_resource type="PackedScene" uid="uid://qk3it83euxaq" path="res://KayKit_City_Builder_Bits_1.0_FREE/Assets/gltf/road_corner_curved.gltf" id="1_jxy6h"]
+
+[node name="Road_Corner_Curved" type="Node3D" unique_id=1703434188]
+
+[node name="road_corner_curved2" parent="." unique_id=1751051790 instance=ExtResource("1_jxy6h")]

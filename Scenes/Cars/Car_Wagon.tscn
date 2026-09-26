@@ -1,0 +1,7 @@
+[gd_scene format=3 uid="uid://b1ogp1m1ybkul"]
+
+[ext_resource type="PackedScene" uid="uid://cgrlujxtujgty" path="res://KayKit_City_Builder_Bits_1.0_FREE/Assets/gltf/car_stationwagon.gltf" id="1_rv6uf"]
+
+[node name="Car_Wagon" type="Node3D" unique_id=679470880]
+
+[node name="car_stationwagon2" parent="." unique_id=658589057 instance=ExtResource("1_rv6uf")]

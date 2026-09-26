@@ -1,0 +1,7 @@
+[gd_scene format=3 uid="uid://c6bk5mds08inv"]
+
+[ext_resource type="PackedScene" uid="uid://c1kwfokehpvlt" path="res://KayKit_City_Builder_Bits_1.0_FREE/Assets/gltf/car_taxi.gltf" id="1_35cgs"]
+
+[node name="Car_Taxi" type="Node3D" unique_id=142695472]
+
+[node name="car_taxi2" parent="." unique_id=124288965 instance=ExtResource("1_35cgs")]

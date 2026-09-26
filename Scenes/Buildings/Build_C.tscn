@@ -1,0 +1,7 @@
+[gd_scene format=3 uid="uid://bmor5200joyfc"]
+
+[ext_resource type="PackedScene" uid="uid://cxp5qwnx5ckgr" path="res://KayKit_City_Builder_Bits_1.0_FREE/Assets/gltf/building_C_withoutBase.gltf" id="1_gf8rl"]
+
+[node name="Build_C" type="Node3D" unique_id=891780492]
+
+[node name="building_C_withoutBase2" parent="." unique_id=1788368293 instance=ExtResource("1_gf8rl")]

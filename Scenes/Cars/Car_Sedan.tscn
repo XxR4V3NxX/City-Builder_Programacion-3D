@@ -1,0 +1,7 @@
+[gd_scene format=3 uid="uid://bvckowi5sbcs5"]
+
+[ext_resource type="PackedScene" uid="uid://bie2rrqvua008" path="res://KayKit_City_Builder_Bits_1.0_FREE/Assets/gltf/car_sedan.gltf" id="1_vc28x"]
+
+[node name="Car_Sedan" type="Node3D" unique_id=1178303251]
+
+[node name="car_sedan2" parent="." unique_id=2128413793 instance=ExtResource("1_vc28x")]

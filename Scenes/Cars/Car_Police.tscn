@@ -1,0 +1,7 @@
+[gd_scene format=3 uid="uid://dne8q08d2tfnl"]
+
+[ext_resource type="PackedScene" uid="uid://br3oqwumoyxe3" path="res://KayKit_City_Builder_Bits_1.0_FREE/Assets/gltf/car_police.gltf" id="1_ms7pb"]
+
+[node name="Car_Police" type="Node3D" unique_id=934509124]
+
+[node name="car_police2" parent="." unique_id=142316705 instance=ExtResource("1_ms7pb")]

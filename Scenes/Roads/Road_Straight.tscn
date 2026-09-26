@@ -1,0 +1,7 @@
+[gd_scene format=3 uid="uid://w10hfrm8i2gs"]
+
+[ext_resource type="PackedScene" uid="uid://c2vyn57g25rxd" path="res://KayKit_City_Builder_Bits_1.0_FREE/Assets/gltf/road_straight.gltf" id="1_ye6cl"]
+
+[node name="Road_Straight" type="Node3D" unique_id=641206123]
+
+[node name="road_straight2" parent="." unique_id=1934700393 instance=ExtResource("1_ye6cl")]

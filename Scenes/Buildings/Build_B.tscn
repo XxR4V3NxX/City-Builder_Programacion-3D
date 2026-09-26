@@ -1,0 +1,7 @@
+[gd_scene format=3 uid="uid://cpcq5on0byaa3"]
+
+[ext_resource type="PackedScene" uid="uid://dtx0lxer1lpu4" path="res://KayKit_City_Builder_Bits_1.0_FREE/Assets/gltf/building_B_withoutBase.gltf" id="1_t5vpy"]
+
+[node name="Build_B" type="Node3D" unique_id=546931485]
+
+[node name="building_B_withoutBase2" parent="." unique_id=406536426 instance=ExtResource("1_t5vpy")]

@@ -1,0 +1,7 @@
+[gd_scene format=3 uid="uid://ckvr6ld2hm4s6"]
+
+[ext_resource type="PackedScene" uid="uid://brhl8t57o2egm" path="res://KayKit_City_Builder_Bits_1.0_FREE/Assets/gltf/road_junction.gltf" id="1_kt0ao"]
+
+[node name="Road_Junction" type="Node3D" unique_id=1586775401]
+
+[node name="road_junction2" parent="." unique_id=977045090 instance=ExtResource("1_kt0ao")]

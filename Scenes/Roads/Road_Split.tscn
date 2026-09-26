@@ -1,0 +1,7 @@
+[gd_scene format=3 uid="uid://b0koos6g3er6n"]
+
+[ext_resource type="PackedScene" uid="uid://btlwsoutdiyru" path="res://KayKit_City_Builder_Bits_1.0_FREE/Assets/gltf/road_tsplit.gltf" id="1_066gp"]
+
+[node name="Road_Split" type="Node3D" unique_id=222568514]
+
+[node name="road_tsplit2" parent="." unique_id=634801985 instance=ExtResource("1_066gp")]

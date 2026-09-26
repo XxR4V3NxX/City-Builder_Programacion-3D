@@ -1,0 +1,7 @@
+[gd_scene format=3 uid="uid://clq68xq1n0w13"]
+
+[ext_resource type="PackedScene" uid="uid://l086net8pe2a" path="res://KayKit_City_Builder_Bits_1.0_FREE/Assets/gltf/car_hatchback.gltf" id="1_6xq1h"]
+
+[node name="Hatchback_Car" type="Node3D" unique_id=987800017]
+
+[node name="car_hatchback2" parent="." unique_id=896890212 instance=ExtResource("1_6xq1h")]
