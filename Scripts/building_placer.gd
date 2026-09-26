@@ -30,6 +30,9 @@ signal selection_changed(has_selection: bool)
 # Escena del edificio actualmente seleccionado
 var selected_building: PackedScene = null
 
+# Costo del edificio actualmente seleccionado
+var selected_cost: int = 0
+
 # Instancia del edificio fantasma
 var preview: Node3D = null
 
@@ -38,6 +41,17 @@ var rotation_y: float = 0.0
 
 # Celdas que ya están ocupadas
 var buildings: Dictionary = {}
+
+
+# ============================================================
+# INICIO
+# ============================================================
+
+func _ready() -> void:
+
+	# Cancelar la construccion si el edificio seleccionado deja
+	# de ser costeable
+	Economy.money_changed.connect(_on_money_changed)
 
 
 # ============================================================
@@ -106,10 +120,11 @@ func snap_to_grid(position: Vector3) -> Vector3:
 # SELECCIONAR EDIFICIO
 # ============================================================
 
-func select_building(scene: PackedScene) -> void:
+func select_building(scene: PackedScene, cost: int = 0) -> void:
 
-	# Guardar edificio seleccionado
+	# Guardar edificio seleccionado y su costo
 	selected_building = scene
+	selected_cost = cost
 
 	# Reiniciar rotación
 	rotation_y = 0.0
@@ -185,6 +200,10 @@ func place_building() -> void:
 	if selected_building == null:
 		return
 
+	# No construir si el presupuesto no alcanza
+	if not Economy.can_afford(selected_cost):
+		return
+
 	# Obtener posición del mouse
 	var mouse_position: Vector3 = get_mouse_world_position()
 
@@ -200,6 +219,9 @@ func place_building() -> void:
 	# Comprobar si la celda ya está ocupada
 	if buildings.has(cell):
 		return
+
+	# Cobrar el edificio antes de construirlo
+	Economy.spend(selected_cost)
 
 	# Crear edificio real
 	var building: Node3D = selected_building.instantiate()
@@ -226,6 +248,9 @@ func cancel_building() -> void:
 	# Deseleccionar edificio
 	selected_building = null
 
+	# Reiniciar el costo seleccionado
+	selected_cost = 0
+
 	# Eliminar preview
 	if preview != null:
 		preview.queue_free()
@@ -236,3 +261,18 @@ func cancel_building() -> void:
 
 	# Avisar a la UI
 	selection_changed.emit(false)
+
+
+# ============================================================
+# CAMBIO DE PRESUPUESTO
+# ============================================================
+
+func _on_money_changed(_value: int) -> void:
+
+	# Si el edificio seleccionado dejo de ser costeable,
+	# cancelar la construccion en curso
+	if selected_building == null:
+		return
+
+	if not Economy.can_afford(selected_cost):
+		cancel_building()
