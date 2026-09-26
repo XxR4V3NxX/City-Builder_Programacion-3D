@@ -2,6 +2,13 @@ extends Node3D
 
 
 # ============================================================
+# SIGNALS
+# ============================================================
+
+signal selection_changed(has_selection: bool)
+
+
+# ============================================================
 # CONFIGURACIÓN
 # ============================================================
 
@@ -120,6 +127,9 @@ func select_building(scene: PackedScene) -> void:
 	# Desactivar procesamiento del preview
 	preview.process_mode = Node.PROCESS_MODE_DISABLED
 
+	# Avisar a la UI
+	selection_changed.emit(true)
+
 
 # ============================================================
 # INPUT
@@ -223,3 +233,6 @@ func cancel_building() -> void:
 
 	# Reiniciar rotación
 	rotation_y = 0.0
+
+	# Avisar a la UI
+	selection_changed.emit(false)

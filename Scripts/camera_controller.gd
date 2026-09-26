@@ -37,11 +37,11 @@ func _process(delta: float) -> void:
 
 	# W
 	if Input.is_key_pressed(KEY_W):
-		direction.z -= 1.0
+		direction.z += 1.0
 
 	# S
 	if Input.is_key_pressed(KEY_S):
-		direction.z += 1.0
+		direction.z -= 1.0
 
 	# A
 	if Input.is_key_pressed(KEY_A):
