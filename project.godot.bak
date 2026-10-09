@@ -35,3 +35,7 @@ project/assembly_name="City_Builder"
 [rendering]
 
 rendering_device/driver.windows="d3d12"
+
+[summer]
+
+version="0.7.0"

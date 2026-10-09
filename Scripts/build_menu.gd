@@ -33,19 +33,19 @@ const COLOR_COST_BAD: Color = Color(0.62, 0.05, 0.05)
 #Cambiar pricing y requisitos para residencias 
 #si se genera un mapa prehecho se pueden usar bloques
 var _buildings: Array = [
-	{"name": "Tienda", "scene": "res://Scenes/Buildings/Building_A2.tscn", "cost": 150},
-	{"name": "Residencia LVL 1", "scene": "res://Scenes/Buildings/Building_B2.tscn", "cost": 150},
-	{"name": "Residencia LVL 2", "scene": "res://Scenes/Buildings/Building_C2.tscn", "cost": 300},
-	{"name": "Residencia LVL 3", "scene": "res://Scenes/Buildings/Building_D2.tscn", "cost": 450},
-	{"name": "Tienda B", "scene": "res://Scenes/Buildings/Building_E2.tscn", "cost": 450},
-	{"name": "Residencia LVL 4", "scene": "res://Scenes/Buildings/Building_F2.tscn", "cost": 750},
-	{"name": "Residencia LVL 5", "scene": "res://Scenes/Buildings/Building_G2.tscn", "cost": 800},
-	{"name": "Residencia LVL 6", "scene": "res://Scenes/Buildings/Building_H2.tscn", "cost": 800},
-	{"name": "Carretera", "scene": "res://Scenes/Roads/Road_Straight.tscn", "cost":50},
-	{"name": "Carretera", "scene": "res://Scenes/Roads/Road_Split.tscn", "cost":50},
-	{"name": "Carretera camino", "scene": "res://Scenes/Roads/Road_Straight_Crossing.tscn", "cost":50},
-	{"name": "Carretera Conjuncion", "scene": "res://Scenes/Roads/Road_Junction.tscn", "cost":50},
-	{"name": "Carretera Esquina", "scene": "res://Scenes/Roads/Road_Corner.tscn", "cost":51}
+	{"name": "Tienda", "scene": "res://Scenes/Buildings/Building_A2.tscn", "cost": 150, "type": "store", "level": 0},
+	{"name": "Residencia LVL 1", "scene": "res://Scenes/Buildings/Building_B2.tscn", "cost": 150, "type": "house", "level": 1},
+	{"name": "Residencia LVL 2", "scene": "res://Scenes/Buildings/Building_C2.tscn", "cost": 300, "type": "house", "level": 2},
+	{"name": "Residencia LVL 3", "scene": "res://Scenes/Buildings/Building_D2.tscn", "cost": 450, "type": "house", "level": 3},
+	{"name": "Tienda B", "scene": "res://Scenes/Buildings/Building_E2.tscn", "cost": 450, "type": "store", "level": 0},
+	{"name": "Residencia LVL 4", "scene": "res://Scenes/Buildings/Building_F2.tscn", "cost": 750, "type": "house", "level": 4},
+	{"name": "Residencia LVL 5", "scene": "res://Scenes/Buildings/Building_G2.tscn", "cost": 800, "type": "house", "level": 5},
+	{"name": "Residencia LVL 6", "scene": "res://Scenes/Buildings/Building_H2.tscn", "cost": 800, "type": "house", "level": 6},
+	{"name": "Carretera", "scene": "res://Scenes/Roads/Road_Straight.tscn", "cost":50, "type": "road", "level": 0},
+	{"name": "Carretera", "scene": "res://Scenes/Roads/Road_Split.tscn", "cost":50, "type": "road", "level": 0},
+	{"name": "Carretera camino", "scene": "res://Scenes/Roads/Road_Straight_Crossing.tscn", "cost":50, "type": "road", "level": 0},
+	{"name": "Carretera Conjuncion", "scene": "res://Scenes/Roads/Road_Junction.tscn", "cost":50, "type": "road", "level": 0},
+	{"name": "Carretera Esquina", "scene": "res://Scenes/Roads/Road_Corner.tscn", "cost":51, "type": "road", "level": 0}
 	#{"name": "Bloque A", "scene": "res://Scenes/Buildings/Build_A.tscn", "cost": 500},
 	#{"name": "Bloque B", "scene": "res://Scenes/Buildings/Build_B.tscn", "cost": 500},
 	#{"name": "Bloque C", "scene": "res://Scenes/Buildings/Build_C.tscn", "cost": 600},
@@ -95,7 +95,13 @@ func _ready() -> void:
 			continue
 
 		items.add_child(
-			_create_card(entry["name"], packed, entry.get("cost", 0))
+			_create_card(
+				entry["name"],
+				packed,
+				entry.get("cost", 0),
+				entry.get("type", ""),
+				entry.get("level", 0)
+			)
 		)
 
 	# Mostrar el saldo inicial
@@ -106,7 +112,7 @@ func _ready() -> void:
 # CREAR TARJETA (MINIATURA + NOMBRE + COSTO)
 # ============================================================
 
-func _create_card(label_text: String, scene: PackedScene, cost: int) -> Button:
+func _create_card(label_text: String, scene: PackedScene, cost: int, type: String = "", level: int = 0) -> Button:
 
 	var card := Button.new()
 	card.custom_minimum_size = Vector2(120, 168)
@@ -157,7 +163,7 @@ func _create_card(label_text: String, scene: PackedScene, cost: int) -> Button:
 	cost_label.add_theme_color_override("font_color", COLOR_COST_OK)
 	box.add_child(cost_label)
 
-	card.pressed.connect(_on_card_pressed.bind(scene, cost))
+	card.pressed.connect(_on_card_pressed.bind(scene, cost, type, level))
 
 	# Recordar la tarjeta para poder bloquearla si no alcanza el saldo
 	_cards.append({
@@ -292,9 +298,9 @@ func _model_aabb(root: Node) -> AABB:
 # SELECCION
 # ============================================================
 
-func _on_card_pressed(scene: PackedScene, cost: int) -> void:
+func _on_card_pressed(scene: PackedScene, cost: int, type: String = "", level: int = 0) -> void:
 
-	building_placer.select_building(scene, cost)
+	building_placer.select_building(scene, cost, type, level)
 
 
 func _on_selection_changed(has_selection: bool) -> void:

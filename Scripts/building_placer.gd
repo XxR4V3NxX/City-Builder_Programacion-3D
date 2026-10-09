@@ -33,6 +33,11 @@ var selected_building: PackedScene = null
 # Costo del edificio actualmente seleccionado
 var selected_cost: int = 0
 
+# Metadatos del edificio actualmente seleccionado
+# type: "house" | "store" | "road"  /  level: nivel de la vivienda
+var selected_type: String = ""
+var selected_level: int = 0
+
 # Instancia del edificio fantasma
 var preview: Node3D = null
 
@@ -120,11 +125,13 @@ func snap_to_grid(position: Vector3) -> Vector3:
 # SELECCIONAR EDIFICIO
 # ============================================================
 
-func select_building(scene: PackedScene, cost: int = 0) -> void:
+func select_building(scene: PackedScene, cost: int = 0, type: String = "", level: int = 0) -> void:
 
-	# Guardar edificio seleccionado y su costo
+	# Guardar edificio seleccionado, su costo y sus metadatos
 	selected_building = scene
 	selected_cost = cost
+	selected_type = type
+	selected_level = level
 
 	# Reiniciar rotación
 	rotation_y = 0.0
@@ -205,6 +212,8 @@ func place_building() -> void:
 	# que pone selected_building en null a mitad de esta función.
 	var scene: PackedScene = selected_building
 	var cost: int = selected_cost
+	var type: String = selected_type
+	var level: int = selected_level
 
 	# No construir si el presupuesto no alcanza
 	if not Economy.can_afford(cost):
@@ -241,8 +250,12 @@ func place_building() -> void:
 	# Aplicar rotación
 	building.rotation.y = deg_to_rad(rotation_y)
 
-	# Registrar celda como ocupada
-	buildings[cell] = building
+	# Registrar celda como ocupada, con su tipo y nivel
+	buildings[cell] = {
+		"node": building,
+		"type": type,
+		"level": level,
+	}
 
 
 # ============================================================
@@ -256,6 +269,10 @@ func cancel_building() -> void:
 
 	# Reiniciar el costo seleccionado
 	selected_cost = 0
+
+	# Reiniciar los metadatos seleccionados
+	selected_type = ""
+	selected_level = 0
 
 	# Eliminar preview
 	if preview != null:

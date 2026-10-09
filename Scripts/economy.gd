@@ -1,13 +1,15 @@
 extends Node
 
-
 # ============================================================
 # ECONOMIA (AUTOLOAD)
 # ============================================================
 # Presupuesto compartido del juego. El dinero solo se modifica
 # por aqui, y cualquier sistema interesado escucha money_changed.
 
+enum IncomeSource { PASSIVE, COMMERCIAL }  # NUEVO
+
 signal money_changed(value: int)
+signal income_registered(source: IncomeSource, amount: int)  # NUEVO
 
 
 # Dinero disponible al empezar la partida
@@ -18,6 +20,10 @@ signal money_changed(value: int)
 
 
 var money: int = 0
+
+# NUEVO: ingresos separados por origen (Regla 5)
+var passive_income_total: int = 0
+var commercial_income_total: int = 0
 
 # Acumulador de ingresos (para poder ganar fracciones de dinero)
 var _income_fraction: float = 0.0
@@ -49,7 +55,7 @@ func _process(delta: float) -> void:
 	var earned: int = int(_income_fraction)
 	_income_fraction -= float(earned)
 
-	add(earned)
+	add_income(earned, IncomeSource.PASSIVE)  # CAMBIO: antes era add(earned)
 
 
 # ============================================================
@@ -79,6 +85,24 @@ func add(amount: int) -> void:
 	money_changed.emit(money)
 
 
+# NUEVO: ingreso con origen. Suma al dinero y registra el origen por separado.
+func add_income(amount: int, source: IncomeSource) -> void:
+
+	if amount == 0:
+		return
+
+	money += amount
+
+	match source:
+		IncomeSource.PASSIVE:
+			passive_income_total += amount
+		IncomeSource.COMMERCIAL:
+			commercial_income_total += amount
+
+	income_registered.emit(source, amount)
+	money_changed.emit(money)
+
+
 func spend(amount: int) -> bool:
 
 	# No gastar si no alcanza
@@ -95,6 +119,8 @@ func reset() -> void:
 
 	money = starting_money
 	_income_fraction = 0.0
+	passive_income_total = 0       # NUEVO
+	commercial_income_total = 0    # NUEVO
 	money_changed.emit(money)
 
 
@@ -121,7 +147,20 @@ func _count_building_cells() -> int:
 
 	var buildings = placer.get("buildings")
 
-	if buildings is Dictionary:
-		return (buildings as Dictionary).size()
+	if not buildings is Dictionary:
+		return 0
 
-	return 0
+	# Solo cuentan las celdas productivas (viviendas y tiendas).
+	# Las carreteras ocupan celda pero no generan ingreso pasivo.
+	var cells: int = 0
+
+	for cell in buildings:
+
+		var entry = buildings[cell]
+
+		if entry is Dictionary and str(entry.get("type")) == "road":
+			continue
+
+		cells += 1
+
+	return cells
