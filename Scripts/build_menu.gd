@@ -45,7 +45,7 @@ var _buildings: Array = [
 	{"name": "Carretera", "scene": "res://Scenes/Roads/Road_Split.tscn", "cost":50},
 	{"name": "Carretera camino", "scene": "res://Scenes/Roads/Road_Straight_Crossing.tscn", "cost":50},
 	{"name": "Carretera Conjuncion", "scene": "res://Scenes/Roads/Road_Junction.tscn", "cost":50},
-	{"name": "Carretera Esquina", "scene": "res://Scenes/Roads/Road_Corner.tscn", "cost":50}
+	{"name": "Carretera Esquina", "scene": "res://Scenes/Roads/Road_Corner.tscn", "cost":51}
 	#{"name": "Bloque A", "scene": "res://Scenes/Buildings/Build_A.tscn", "cost": 500},
 	#{"name": "Bloque B", "scene": "res://Scenes/Buildings/Build_B.tscn", "cost": 500},
 	#{"name": "Bloque C", "scene": "res://Scenes/Buildings/Build_C.tscn", "cost": 600},
