@@ -126,3 +126,4 @@ theme_override_constants/separation = 8
 [node name="CityActivity" type="Node3D" parent="." unique_id=479476831]
 script = ExtResource("5_b2bpf")
 car_scenes = Array[PackedScene]([ExtResource("6_car1"), ExtResource("7_car2"), ExtResource("8_car3"), ExtResource("9_car4"), ExtResource("10_car5")])
+waiting_time = 15.0
