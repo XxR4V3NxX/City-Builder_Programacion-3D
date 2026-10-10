@@ -5,6 +5,9 @@ extends Control
 # BARRA DE CONSTRUCCION (PARTE INFERIOR)
 # ============================================================
 
+# Catalogo compartido de edificios y carreteras
+const BuildingCatalog = preload("res://Scripts/building_catalog.gd")
+
 @onready var building_placer: Node3D = $"../../BuildingPlacer"
 @onready var items: HBoxContainer = $HBoxContainer/ScrollContainer/Items
 @onready var money_label: Label = $"../MoneyPanel/Money"
@@ -32,6 +35,10 @@ const COLOR_COST_BAD: Color = Color(0.62, 0.05, 0.05)
 # Edificios disponibles en la barra (nombre, escena y costo)
 #Cambiar pricing y requisitos para residencias 
 #si se genera un mapa prehecho se pueden usar bloques
+# Catalogo compartido de edificios y carreteras (ver building_catalog.gd)
+# Edificios disponibles en la barra (nombre, escena y costo)
+# Cambiar pricing y requisitos para residencias
+# si se genera un mapa prehecho se pueden usar bloques
 var _buildings: Array = [
 	{"name": "Tienda", "scene": "res://Scenes/Buildings/Building_A2.tscn", "cost": 150, "type": "store", "level": 0},
 	{"name": "Residencia LVL 1", "scene": "res://Scenes/Buildings/Building_B2.tscn", "cost": 150, "type": "house", "level": 1},
@@ -56,12 +63,16 @@ var _buildings: Array = [
 	#{"name": "Bloque H", "scene": "res://Scenes/Buildings/Build_H.tscn", "cost": 800},
 ]
 
+# Placer que coloca, vende y mueve los elementos
+var _placer: Node = null
+
 
 # Solo una tarjeta puede quedar activa a la vez
 var _group: ButtonGroup = ButtonGroup.new()
 
 
-# Tarjetas creadas: {"card": Button, "cost": int, "cost_label": Label}
+# Tarjetas creadas: {"card": Button, "def": Dictionary, "cost": int,
+# "lock": Label, "cost_label": Label}
 var _cards: Array = []
 
 
@@ -78,10 +89,20 @@ func _ready() -> void:
 			Callable(self, "_on_selection_changed")
 		)
 
+	# Reaccionar cuando se coloca, vende o mueve un elemento
+	if building_placer.has_signal("buildings_changed"):
+		building_placer.connect(
+			"buildings_changed",
+			Callable(self, "_on_buildings_changed")
+		)
+
 	# Actualizar el saldo y las tarjetas cuando cambia el dinero
 	Economy.money_changed.connect(_update_money)
 
-	# Crear una tarjeta por cada edificio disponible
+	# Catalogo compartido de edificios y carreteras
+	_buildings = BuildingCatalog.all()
+
+	# Crear una tarjeta por cada edificio y carretera disponible
 	for entry in _buildings:
 
 		var scene_path: String = entry["scene"]
@@ -94,25 +115,23 @@ func _ready() -> void:
 		if packed == null:
 			continue
 
-		items.add_child(
-			_create_card(
-				entry["name"],
-				packed,
-				entry.get("cost", 0),
-				entry.get("type", ""),
-				entry.get("level", 0)
-			)
-		)
+		items.add_child(_create_card(entry, packed))
 
-	# Mostrar el saldo inicial
+	# Mostrar el saldo inicial y el estado inicial de bloqueos
 	_update_money(Economy.money)
+	_refresh()
 
 
 # ============================================================
 # CREAR TARJETA (MINIATURA + NOMBRE + COSTO)
 # ============================================================
 
-func _create_card(label_text: String, scene: PackedScene, cost: int, type: String = "", level: int = 0) -> Button:
+func _create_card(entry: Dictionary, scene: PackedScene) -> Button:
+
+	var label_text: String = str(entry.get("name", "Edificio"))
+	var cost: int = int(entry.get("cost", 0))
+	var type: String = str(entry.get("type", ""))
+	var level: int = int(entry.get("level", 0))
 
 	var card := Button.new()
 	card.custom_minimum_size = Vector2(120, 168)
@@ -163,12 +182,37 @@ func _create_card(label_text: String, scene: PackedScene, cost: int, type: Strin
 	cost_label.add_theme_color_override("font_color", COLOR_COST_OK)
 	box.add_child(cost_label)
 
-	card.pressed.connect(_on_card_pressed.bind(scene, cost, type, level))
+	# Aviso de bloqueo por nivel (oculto por defecto)
+	var lock := Label.new()
+	lock.text = "Bloqueado\nRequiere %s" % BuildingCatalog.requirement_label(
+		str(entry.get("category", "")),
+		int(entry.get("level", 0))
+	)
+	lock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lock.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lock.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lock.add_theme_font_size_override("font_size", 12)
+	lock.add_theme_color_override("font_color", COLOR_TEXT)
+	lock.add_theme_stylebox_override("normal", _lock_style())
+	lock.set_anchors_and_offsets_preset(
+		Control.PRESET_FULL_RECT,
+		Control.PRESET_MODE_MINSIZE,
+		6
+	)
+	lock.visible = false
+	card.add_child(lock)
 
-	# Recordar la tarjeta para poder bloquearla si no alcanza el saldo
+	card.pressed.connect(_on_card_pressed.bind(entry, scene))
+
+	card.pressed.connect(_on_card_pressed.bind(entry, scene))
+
+	# Recordar la tarjeta para poder bloquearla por nivel o por saldo
 	_cards.append({
 		"card": card,
+		"def": entry,
 		"cost": cost,
+		"lock": lock,
 		"cost_label": cost_label,
 	})
 
@@ -298,9 +342,9 @@ func _model_aabb(root: Node) -> AABB:
 # SELECCION
 # ============================================================
 
-func _on_card_pressed(scene: PackedScene, cost: int, type: String = "", level: int = 0) -> void:
+func _on_card_pressed(entry: Dictionary, scene: PackedScene) -> void:
 
-	building_placer.select_building(scene, cost, type, level)
+	building_placer.select_building(entry, scene)
 
 
 func _on_selection_changed(has_selection: bool) -> void:
@@ -358,3 +402,135 @@ func _update_money(value: int) -> void:
 	# Avisar en el saldo cuando no alcanza para nada
 	if not algo_costea and money_label != null:
 		money_label.text = "%s (sin fondos)" % Economy.format(value)
+
+	# Aplicar bloqueos por nivel y por saldo
+	_refresh()
+
+
+# ============================================================
+# ESTILO DEL AVISO DE BLOQUEO
+# ============================================================
+
+func _lock_style() -> StyleBoxFlat:
+
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.10, 0.08, 0.06, 0.72)
+	style.border_color = Color(0.35, 0.22, 0.10)
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(7)
+	style.content_margin_left = 4.0
+	style.content_margin_right = 4.0
+	style.content_margin_top = 4.0
+	style.content_margin_bottom = 4.0
+
+	return style
+
+
+# ============================================================
+# ESTADO DE LAS TARJETAS (BLOQUEO POR NIVEL Y POR SALDO)
+# ============================================================
+
+func _find_placer() -> void:
+
+	if _placer != null and is_instance_valid(_placer):
+		return
+
+	var nodes := get_tree().get_nodes_in_group("building_placer")
+
+	if not nodes.is_empty():
+		_placer = nodes[0]
+
+
+func _on_buildings_changed() -> void:
+
+	_refresh()
+
+
+func _refresh() -> void:
+
+	_find_placer()
+
+	for entry in _cards:
+
+		var card: Button = entry["card"]
+
+		if not is_instance_valid(card):
+			continue
+
+		var def: Dictionary = entry["def"]
+		var cost: int = int(entry["cost"])
+
+		var unlocked: bool = is_def_unlocked(def)
+		var affordable: bool = Economy.can_afford(cost)
+
+		# No bloquear una tarjeta presionada: primero el placer la suelta
+		# y el ButtonGroup queda en un estado limpio. Si sigue bloqueada,
+		# el placer cancela la seleccion y aqui se suelta.
+		if card.button_pressed:
+			if unlocked and affordable:
+				continue
+
+			if _placer != null:
+				_placer.cancel_building()
+
+			continue
+
+		card.disabled = (not unlocked) or (not affordable)
+
+		var lock: Label = entry["lock"]
+
+		if is_instance_valid(lock):
+			lock.visible = not unlocked
+
+		var cost_label: Label = entry["cost_label"]
+
+		if is_instance_valid(cost_label):
+			cost_label.add_theme_color_override(
+				"font_color",
+				COLOR_COST_OK if affordable else COLOR_COST_BAD
+			)
+
+
+func is_def_unlocked(def: Dictionary) -> bool:
+
+	var required: int = BuildingCatalog.required_level(
+		str(def.get("category", "")),
+		int(def.get("level", 0))
+	)
+
+	if required <= 0:
+		return true
+
+	return _count_residence_level(required) > 0
+
+
+func _count_residence_level(level: int) -> int:
+
+	var container: Node = _buildings_container()
+
+	if container == null:
+		return 0
+
+	var count: int = 0
+
+	for child in container.get_children():
+		if str(child.get_meta("category", "")) != BuildingCatalog.CATEGORY_RESIDENCE:
+			continue
+
+		if int(child.get_meta("level", 0)) == level:
+			count += 1
+
+	return count
+
+
+func _buildings_container() -> Node:
+
+	if _placer == null:
+		return null
+
+	var container = _placer.get("buildings_container")
+
+	if container is Node:
+		return container
+
+	return null

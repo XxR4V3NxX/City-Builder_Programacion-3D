@@ -1,0 +1,8 @@
+# Reglas del proyecto (City_Builder)
+
+- Catalogo unico de edificios/carreteras en res://Scripts/building_catalog.gd: define id, name, scene, cost, category (residence/shop/road) y level. La barra de construccion y el placer leen de ahi; no duplicar la lista.
+- Niveles de residencia: un edificio de nivel N (N>=2) solo se puede comprar/colocar si existe al menos una residencia de nivel N-1. Al hacer upgrade in-place sobre la celda N-1, si no quedan mas residencias N-1, el nivel N se vuelve a bloquear.
+- Un edificio bloqueado no se puede seleccionar: la tarjeta lo avisa y el placer cancela la seleccion (no se construye).
+- Reembolso al vender/mejorar: carreteras 100% del costo, edificios 40%. Toda venta pide confirmacion.
+- Modos del BuildingPlacer: enum Mode { BUILD, SELL, MOVE }, cambiados con set_mode() desde la barra de modos del overlay.
+- Logica de juego separada de la UI: building_placer.gd no crea UI; emite senales (alert_requested, sale_confirmation_requested, mode_changed, buildings_changed) que consume build_overlay.gd.
