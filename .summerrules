@@ -6,3 +6,5 @@
 - Reembolso al vender/mejorar: carreteras 100% del costo, edificios 40%. Toda venta pide confirmacion.
 - Modos del BuildingPlacer: enum Mode { BUILD, SELL, MOVE }, cambiados con set_mode() desde la barra de modos del overlay.
 - Logica de juego separada de la UI: building_placer.gd no crea UI; emite senales (alert_requested, sale_confirmation_requested, mode_changed, buildings_changed) que consume build_overlay.gd.
+- Formato del estado de la ciudad: building_placer.buildings mapea celda (Vector2i) -> Node3D con metadatos (def_id, category, level, cost, cell, local_aabb). economy.gd y city_activity.gd leen esos metadatos; no volver al formato viejo de Dictionary {"node","type","level"}.
+- Nodo UI/Overlay en Game.tscn usa build_overlay.gd (barra de modos, toasts, dialogo de venta); city_activity.gd va solo en el nodo CityActivity. Ingresos: pasivo por edificio en economy.gd, comercial por compra en city_activity.gd.

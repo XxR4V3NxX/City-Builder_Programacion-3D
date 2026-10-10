@@ -3,8 +3,9 @@ extends Node
 # ============================================================
 # ACTIVIDAD DE LA CIUDAD
 # ============================================================
-# Habitantes, viajes y compras. El dinero solo se genera aqui
-# cuando una compra se completa. Los autos son solo visuales.
+# Habitantes, viajes y compras. Genera el ingreso comercial
+# (Economy.add_income con fuente COMMERCIAL); el ingreso pasivo por
+# edificio lo maneja economy.gd. Los autos son solo visuales.
 
 @export var building_placer: Node
 @export var car_scenes: Array[PackedScene] = []
@@ -104,26 +105,24 @@ func _read_city() -> Dictionary:
 
 	for cell in buildings:
 
-		# Formato nuevo: cada celda guarda
-		# {"node": Node3D, "type": String, "level": int}
+		# Formato actual: cada celda guarda un Node3D con metadatos
+		# puestos por el BuildingPlacer (category, level, cost, cell).
 		var entry = buildings[cell]
 
 		var btype := ""
 		var blevel := 0
 
-		if entry is Dictionary:
+		if entry is Node:
+			btype = _type_from_category(str(entry.get_meta("category", "")))
+			blevel = int(entry.get_meta("level", 0))
+		elif entry is Dictionary:
+			# Compatibilidad con celdas del formato viejo
+			# {"node": Node3D, "type": String, "level": int}
 			btype = str(entry.get("type", ""))
 			blevel = int(entry.get("level", 0))
-		elif entry is Node:
-			# Compatibilidad con celdas viejas (solo el nodo)
-			btype = str(entry.get("building_type"))
-			blevel = int(entry.get("level"))
 
 		if first == "vacio":
-			first = "keys=%s type='%s'" % [
-				entry.keys() if entry is Dictionary else "Nodo",
-				btype,
-			]
+			first = "tipo='%s' nivel=%d" % [btype, blevel]
 
 		match btype:
 			"house":
@@ -145,6 +144,21 @@ func _read_city() -> Dictionary:
 	]
 
 	return result
+
+
+# Traduce la categoria del catalogo ("residence"/"shop"/"road") al
+# vocabulario interno de la simulacion ("house"/"store"/"road").
+func _type_from_category(category: String) -> String:
+
+	match category:
+		"residence":
+			return "house"
+		"shop":
+			return "store"
+		"road":
+			return "road"
+
+	return category
 
 
 # ============================================================

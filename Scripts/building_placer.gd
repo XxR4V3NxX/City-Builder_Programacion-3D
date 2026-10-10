@@ -51,9 +51,6 @@ var mode: int = Mode.BUILD
 var selected_def: Dictionary = {}
 var selected_scene: PackedScene = null
 var selected_cost: int = 0
-var selected_def: Dictionary = {}
-var selected_scene: PackedScene = null
-var selected_cost: int = 0
 
 # Metadatos del edificio actualmente seleccionado
 # type: "house" | "store" | "road"  /  level: nivel de la vivienda
@@ -242,21 +239,14 @@ func select_building(def: Dictionary, scene: PackedScene) -> void:
 		return
 
 	# Guardar edificio seleccionado, su costo y sus metadatos
-	selected_building = scene
+	selected_def = def
+	selected_scene = scene
 	selected_cost = int(def.get("cost", 0))
-	selected_type = str(def.get("type", ""))
+	selected_type = str(def.get("category", ""))
 	selected_level = int(def.get("level", 0))
-	selected_def = def
-	selected_scene = scene
-
-	set_mode(Mode.BUILD)
-
-	set_mode(Mode.BUILD)
-
-	selected_def = def
-	selected_scene = scene
-	selected_cost = int(def.get("cost", 0))
 	rotation_y = 0.0
+
+	set_mode(Mode.BUILD)
 
 	if preview != null:
 		preview.queue_free()
@@ -273,6 +263,8 @@ func cancel_building() -> void:
 	selected_def = {}
 	selected_scene = null
 	selected_cost = 0
+	selected_type = ""
+	selected_level = 0
 	rotation_y = 0.0
 
 	if preview != null:
@@ -679,99 +671,7 @@ func _rotate(amount: float) -> void:
 
 
 # ============================================================
-# CONSTRUIR EDIFICIO
-# ============================================================
-
-func place_building() -> void:
-
-	# No hacer nada si no hay edificio seleccionado
-	if selected_building == null:
-		return
-
-	# Copiar referencias locales: Economy.spend() emite money_changed de
-	# forma síncrona, y _on_money_changed() puede llamar a cancel_building(),
-	# que pone selected_building en null a mitad de esta función.
-	var scene: PackedScene = selected_building
-	var cost: int = selected_cost
-	var type: String = selected_type
-	var level: int = selected_level
-
-	# No construir si el presupuesto no alcanza
-	if not Economy.can_afford(cost):
-		return
-
-	# Obtener posición del mouse
-	var mouse_position: Vector3 = get_mouse_world_position()
-
-	# Ajustar al grid
-	var grid_position: Vector3 = snap_to_grid(mouse_position)
-
-	# Determinar qué celda ocupa
-	var cell := Vector2i(
-		roundi(grid_position.x / cell_size),
-		roundi(grid_position.z / cell_size)
-	)
-
-	# Comprobar si la celda ya está ocupada
-	if buildings.has(cell):
-		return
-
-	# Cobrar el edificio antes de construirlo
-	Economy.spend(cost)
-
-	# Crear edificio real
-	var building: Node3D = scene.instantiate()
-
-	# Añadirlo al contenedor de edificios primero
-	buildings_container.add_child(building)
-
-	# Colocar edificio (después de entrar al árbol)
-	building.global_position = grid_position
-
-	# Aplicar rotación
-	building.rotation.y = deg_to_rad(rotation_y)
-
-	# Registrar celda como ocupada, con su tipo y nivel
-	buildings[cell] = {
-		"node": building,
-		"type": type,
-		"level": level,
-	}
-
-
-# ============================================================
-# CANCELAR CONSTRUCCIÓN
-# ============================================================
-
-func cancel_building() -> void:
-
-	# Deseleccionar edificio
-	selected_building = null
-	selected_def = {}
-	selected_scene = null
-
-	# Reiniciar el costo seleccionado
-	selected_cost = 0
-
-	# Reiniciar los metadatos seleccionados
-	selected_type = ""
-	selected_level = 0
-
-	# Eliminar preview
-	if preview != null:
-		preview.queue_free()
-		preview = null
-
-	# Reiniciar rotación
-	rotation_y = 0.0
-
-	# Avisar a la UI
-	selection_changed.emit(false)
-
-
-# ============================================================
 # PRESUPUESTO
-# ============================================================
 # ============================================================
 
 func _on_money_changed(_value: int) -> void:

@@ -32,36 +32,10 @@ const COLOR_COST_OK: Color = Color(0.04, 0.32, 0.06)
 const COLOR_COST_BAD: Color = Color(0.62, 0.05, 0.05)
 
 
-# Edificios disponibles en la barra (nombre, escena y costo)
-#Cambiar pricing y requisitos para residencias 
-#si se genera un mapa prehecho se pueden usar bloques
-# Catalogo compartido de edificios y carreteras (ver building_catalog.gd)
-# Edificios disponibles en la barra (nombre, escena y costo)
-# Cambiar pricing y requisitos para residencias
-# si se genera un mapa prehecho se pueden usar bloques
-var _buildings: Array = [
-	{"name": "Tienda", "scene": "res://Scenes/Buildings/Building_A2.tscn", "cost": 150, "type": "store", "level": 0},
-	{"name": "Residencia LVL 1", "scene": "res://Scenes/Buildings/Building_B2.tscn", "cost": 150, "type": "house", "level": 1},
-	{"name": "Residencia LVL 2", "scene": "res://Scenes/Buildings/Building_C2.tscn", "cost": 300, "type": "house", "level": 2},
-	{"name": "Residencia LVL 3", "scene": "res://Scenes/Buildings/Building_D2.tscn", "cost": 450, "type": "house", "level": 3},
-	{"name": "Tienda B", "scene": "res://Scenes/Buildings/Building_E2.tscn", "cost": 450, "type": "store", "level": 0},
-	{"name": "Residencia LVL 4", "scene": "res://Scenes/Buildings/Building_F2.tscn", "cost": 750, "type": "house", "level": 4},
-	{"name": "Residencia LVL 5", "scene": "res://Scenes/Buildings/Building_G2.tscn", "cost": 800, "type": "house", "level": 5},
-	{"name": "Residencia LVL 6", "scene": "res://Scenes/Buildings/Building_H2.tscn", "cost": 800, "type": "house", "level": 6},
-	{"name": "Carretera", "scene": "res://Scenes/Roads/Road_Straight.tscn", "cost":50, "type": "road", "level": 0},
-	{"name": "Carretera", "scene": "res://Scenes/Roads/Road_Split.tscn", "cost":50, "type": "road", "level": 0},
-	{"name": "Carretera camino", "scene": "res://Scenes/Roads/Road_Straight_Crossing.tscn", "cost":50, "type": "road", "level": 0},
-	{"name": "Carretera Conjuncion", "scene": "res://Scenes/Roads/Road_Junction.tscn", "cost":50, "type": "road", "level": 0},
-	{"name": "Carretera Esquina", "scene": "res://Scenes/Roads/Road_Corner.tscn", "cost":51, "type": "road", "level": 0}
-	#{"name": "Bloque A", "scene": "res://Scenes/Buildings/Build_A.tscn", "cost": 500},
-	#{"name": "Bloque B", "scene": "res://Scenes/Buildings/Build_B.tscn", "cost": 500},
-	#{"name": "Bloque C", "scene": "res://Scenes/Buildings/Build_C.tscn", "cost": 600},
-	#{"name": "Bloque D", "scene": "res://Scenes/Buildings/Build_D.tscn", "cost": 600},
-	#{"name": "Bloque E", "scene": "res://Scenes/Buildings/Build_E.tscn", "cost": 700},
-	#{"name": "Bloque F", "scene": "res://Scenes/Buildings/Build_F.tscn", "cost": 700},
-	#{"name": "Bloque G", "scene": "res://Scenes/Buildings/Build_G.tscn", "cost": 800},
-	#{"name": "Bloque H", "scene": "res://Scenes/Buildings/Build_H.tscn", "cost": 800},
-]
+# Edificios y carreteras disponibles en la barra.
+# La lista es unica y vive en el catalogo compartido
+# (res://Scripts/building_catalog.gd): no duplicarla aqui.
+var _buildings: Array = []
 
 # Placer que coloca, vende y mueve los elementos
 var _placer: Node = null
@@ -130,8 +104,6 @@ func _create_card(entry: Dictionary, scene: PackedScene) -> Button:
 
 	var label_text: String = str(entry.get("name", "Edificio"))
 	var cost: int = int(entry.get("cost", 0))
-	var type: String = str(entry.get("type", ""))
-	var level: int = int(entry.get("level", 0))
 
 	var card := Button.new()
 	card.custom_minimum_size = Vector2(120, 168)
@@ -202,8 +174,6 @@ func _create_card(entry: Dictionary, scene: PackedScene) -> Button:
 	)
 	lock.visible = false
 	card.add_child(lock)
-
-	card.pressed.connect(_on_card_pressed.bind(entry, scene))
 
 	card.pressed.connect(_on_card_pressed.bind(entry, scene))
 

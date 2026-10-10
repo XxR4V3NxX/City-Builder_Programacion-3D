@@ -158,7 +158,13 @@ func _count_building_cells() -> int:
 
 		var entry = buildings[cell]
 
-		if entry is Dictionary and str(entry.get("type")) == "road":
+		# Formato actual: cada celda guarda un Node3D con metadatos
+		# (category, level, cost). Las carreteras ocupan celda pero no
+		# generan ingreso pasivo.
+		if entry is Node:
+			if str(entry.get_meta("category", "")) == "road":
+				continue
+		elif entry is Dictionary and str(entry.get("type", "")) == "road":
 			continue
 
 		cells += 1
