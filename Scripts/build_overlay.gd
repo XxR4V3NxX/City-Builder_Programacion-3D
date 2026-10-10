@@ -43,6 +43,10 @@ var _confirm_panel: PanelContainer = null
 var _confirm_label: Label = null
 var _toast_timer: float = 0.0
 
+# Ayuda: boton "?" y panel de controles que muestra/oculta
+var _help_button: Button = null
+var _hints_panel: Control = null
+
 
 # ============================================================
 # INICIO
@@ -55,6 +59,7 @@ func _ready() -> void:
 	_build_mode_bar()
 	_build_toast()
 	_build_confirm()
+	_build_help_button()
 
 	_find_placer()
 
@@ -146,6 +151,58 @@ func _on_mode_changed(mode: int) -> void:
 	for button in _mode_group.get_buttons():
 		var value: int = int(button.get_meta("mode_value", -1))
 		button.set_pressed_no_signal(value == mode)
+
+
+# ============================================================
+# AYUDA (BOTON "?")
+# ============================================================
+# El panel de controles (HintsPanel) empieza oculto. El boton "?"
+# de la esquina superior derecha lo muestra u oculta.
+
+func _build_help_button() -> void:
+
+	var ui := get_parent()
+
+	if ui != null:
+		_hints_panel = ui.get_node_or_null("HintsPanel")
+
+	if _hints_panel != null:
+		_hints_panel.visible = false
+		# Colocar el panel de controles justo debajo del boton "?"
+		_hints_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+		_hints_panel.offset_top = 62.0
+		_hints_panel.offset_bottom = 170.0
+		_hints_panel.offset_right = -16.0
+		_hints_panel.offset_left = -380.0
+
+	_help_button = Button.new()
+	_help_button.text = "?"
+	_help_button.toggle_mode = true
+	_help_button.focus_mode = Control.FOCUS_NONE
+	_help_button.custom_minimum_size = Vector2(38, 38)
+	_help_button.add_theme_font_size_override("font_size", 20)
+	_help_button.add_theme_stylebox_override("normal", _button_style(COLOR_PANEL))
+	_help_button.add_theme_stylebox_override("hover", _button_style(COLOR_HOVER))
+	_help_button.add_theme_stylebox_override("pressed", _button_style(COLOR_PRESSED))
+	_help_button.add_theme_stylebox_override("focus", _button_style(COLOR_PANEL))
+	_help_button.add_theme_color_override("font_color", COLOR_TEXT)
+	_help_button.add_theme_color_override("font_hover_color", COLOR_TEXT)
+	_help_button.add_theme_color_override("font_pressed_color", COLOR_TEXT)
+	add_child(_help_button)
+
+	_help_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_help_button.offset_left = -54.0
+	_help_button.offset_top = 16.0
+	_help_button.offset_right = -16.0
+	_help_button.offset_bottom = 54.0
+
+	_help_button.toggled.connect(_on_help_toggled)
+
+
+func _on_help_toggled(pressed: bool) -> void:
+
+	if _hints_panel != null:
+		_hints_panel.visible = pressed
 
 
 # ============================================================

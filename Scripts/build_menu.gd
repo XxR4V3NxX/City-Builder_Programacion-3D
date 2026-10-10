@@ -16,6 +16,12 @@ const BuildingCatalog = preload("res://Scripts/building_catalog.gd")
 # Tamano en pixeles de la miniatura renderizada en 3D
 const THUMB_SIZE: int = 160
 
+# Aviso "+$N" que aparece bajo el dinero: compras y ventas/mejoras
+const GAIN_TIME: float = 1.4
+const COLOR_GAIN_BG: Color = Color(0.12, 0.09, 0.06, 0.92)
+const COLOR_GAIN_BORDER: Color = Color(0.93, 0.52, 0.15)
+const COLOR_GAIN_TEXT: Color = Color(0.45, 0.90, 0.45)
+
 
 # Paleta naranja de las cajas de la UI
 const COLOR_BOX: Color = Color(0.93, 0.52, 0.15)
@@ -49,6 +55,11 @@ var _group: ButtonGroup = ButtonGroup.new()
 # "lock": Label, "cost_label": Label}
 var _cards: Array = []
 
+# Popup de ingreso (+$N) mostrado bajo el panel de dinero
+var _gain_panel: PanelContainer = null
+var _gain_label: Label = null
+var _gain_timer: float = 0.0
+
 
 # ============================================================
 # INICIO
@@ -73,6 +84,13 @@ func _ready() -> void:
 	# Actualizar el saldo y las tarjetas cuando cambia el dinero
 	Economy.money_changed.connect(_update_money)
 
+	# Avisar "+$N" bajo el dinero: compras de habitantes y ventas/mejoras
+	_build_gain_popup()
+	Economy.income_registered.connect(_on_income_registered)
+
+	if building_placer.has_signal("gain_requested"):
+		building_placer.gain_requested.connect(_on_gain_requested)
+
 	# Catalogo compartido de edificios y carreteras
 	_buildings = BuildingCatalog.all()
 
@@ -95,6 +113,116 @@ func _ready() -> void:
 	_update_money(Economy.money)
 	_refresh()
 
+	# Reubicar el aviso de ganancia cuando el layout ya tenga su tamano
+	call_deferred("_reposition_gain_popup")
+
+
+# ============================================================
+# AVISO DE INGRESO (+$N)
+# ============================================================
+# Se muestra bajo el panel de dinero cada vez que un habitante
+# completa una compra (ingreso comercial). El ingreso pasivo por
+# edificio ocurre todo el tiempo, asi que no se avisa.
+
+func _build_gain_popup() -> void:
+
+	# Se coloca bajo el panel de dinero, como hijo del mismo padre,
+	# para que la ganancia se vea junta al saldo.
+	var money_panel := money_label.get_parent() if money_label != null else null
+
+	var host: Node = money_panel.get_parent() if money_panel != null else get_parent()
+
+	if host == null:
+		return
+
+	_gain_panel = PanelContainer.new()
+	_gain_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_gain_panel.add_theme_stylebox_override("panel", _gain_style())
+
+	# El padre (UI) aun esta montando sus hijos durante _ready, asi que
+	# hay que diferir el alta: si no, add_child falla y el aviso nunca
+	# llega al arbol (esa era la razon de que no se viera).
+	host.add_child.call_deferred(_gain_panel)
+
+	_gain_label = Label.new()
+	_gain_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_gain_label.add_theme_font_size_override("font_size", 16)
+	_gain_label.add_theme_color_override("font_color", COLOR_GAIN_TEXT)
+	_gain_panel.add_child(_gain_label)
+
+	_gain_panel.visible = false
+
+
+# Reubica el aviso justo debajo del panel de dinero. Se llama de nuevo
+# cuando el layout ya tiene tamano, por si al crearlo aun valia cero.
+func _reposition_gain_popup() -> void:
+
+	if _gain_panel == null or money_label == null:
+		return
+
+	var money_panel := money_label.get_parent()
+
+	if money_panel == null:
+		return
+
+	_gain_panel.position = Vector2(
+		money_panel.position.x,
+		money_panel.position.y + money_panel.size.y + 4.0
+	)
+
+
+func _on_income_registered(source: int, amount: int) -> void:
+
+	if source != Economy.IncomeSource.COMMERCIAL:
+		return
+
+	_show_gain("+%s" % Economy.format(amount))
+
+
+# Ventas y mejoras: el mismo aviso bajo el dinero, con prefijo opcional
+func _on_gain_requested(amount: int, prefix: String) -> void:
+
+	_show_gain("%s+%s" % [prefix, Economy.format(amount)])
+
+
+func _show_gain(text: String) -> void:
+
+	if _gain_panel == null or _gain_label == null:
+		return
+
+	# Reubicar en cada aviso: el panel de dinero puede haber cambiado
+	# de tamano o posicion desde que se creo el aviso.
+	_reposition_gain_popup()
+	_gain_label.text = text
+	_gain_panel.visible = true
+	_gain_timer = GAIN_TIME
+
+
+func _gain_style() -> StyleBoxFlat:
+
+	var style := StyleBoxFlat.new()
+	style.bg_color = COLOR_GAIN_BG
+	style.border_color = COLOR_GAIN_BORDER
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(8)
+	style.content_margin_left = 10.0
+	style.content_margin_right = 10.0
+	style.content_margin_top = 4.0
+	style.content_margin_bottom = 4.0
+
+	return style
+
+
+func _process(delta: float) -> void:
+
+	if _gain_timer <= 0.0:
+		return
+
+	_gain_timer -= delta
+
+	if _gain_timer <= 0.0 and _gain_panel != null:
+		_gain_panel.visible = false
+
 
 # ============================================================
 # CREAR TARJETA (MINIATURA + NOMBRE + COSTO)
@@ -106,7 +234,7 @@ func _create_card(entry: Dictionary, scene: PackedScene) -> Button:
 	var cost: int = int(entry.get("cost", 0))
 
 	var card := Button.new()
-	card.custom_minimum_size = Vector2(120, 168)
+	card.custom_minimum_size = Vector2(92, 122)
 	card.toggle_mode = true
 	card.button_group = _group
 	card.focus_mode = Control.FOCUS_NONE
@@ -130,7 +258,7 @@ func _create_card(entry: Dictionary, scene: PackedScene) -> Button:
 	# Miniatura en vivo del modelo 3D
 	var thumb := TextureRect.new()
 	thumb.texture = _create_thumbnail(scene)
-	thumb.custom_minimum_size = Vector2(104, 100)
+	thumb.custom_minimum_size = Vector2(72, 62)
 	thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -141,7 +269,7 @@ func _create_card(entry: Dictionary, scene: PackedScene) -> Button:
 	caption.text = label_text
 	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	caption.add_theme_font_size_override("font_size", 12)
+	caption.add_theme_font_size_override("font_size", 11)
 	caption.add_theme_color_override("font_color", COLOR_TEXT)
 	box.add_child(caption)
 
@@ -150,7 +278,7 @@ func _create_card(entry: Dictionary, scene: PackedScene) -> Button:
 	cost_label.text = Economy.format(cost)
 	cost_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cost_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cost_label.add_theme_font_size_override("font_size", 13)
+	cost_label.add_theme_font_size_override("font_size", 12)
 	cost_label.add_theme_color_override("font_color", COLOR_COST_OK)
 	box.add_child(cost_label)
 
@@ -164,7 +292,7 @@ func _create_card(entry: Dictionary, scene: PackedScene) -> Button:
 	lock.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	lock.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lock.add_theme_font_size_override("font_size", 12)
+	lock.add_theme_font_size_override("font_size", 10)
 	lock.add_theme_color_override("font_color", COLOR_TEXT)
 	lock.add_theme_stylebox_override("normal", _lock_style())
 	lock.set_anchors_and_offsets_preset(

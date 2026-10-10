@@ -12,6 +12,7 @@ const BuildingCatalog = preload("res://Scripts/building_catalog.gd")
 signal selection_changed(has_selection: bool)
 signal buildings_changed()
 signal alert_requested(message: String)
+signal gain_requested(amount: int, label: String)
 signal sale_confirmation_requested(item: Node3D, refund: int, item_name: String)
 signal mode_changed(mode: int)
 
@@ -405,6 +406,7 @@ func place_building() -> void:
 
 		if refund > 0:
 			Economy.add(refund)
+			gain_requested.emit(refund, "Mejora: ")
 
 	_spawn(scene, def, cell, pos, rotation_y)
 	buildings_changed.emit()
@@ -489,9 +491,9 @@ func confirm_sale() -> void:
 
 	if refund > 0:
 		Economy.add(refund)
+		gain_requested.emit(refund, "Vendido: ")
 
 	buildings_changed.emit()
-	alert_requested.emit("Vendido: +%s" % Economy.format(refund))
 
 
 func cancel_sale() -> void:

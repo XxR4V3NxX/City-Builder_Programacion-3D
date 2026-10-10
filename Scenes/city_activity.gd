@@ -25,16 +25,25 @@ extends Node
 # del modelo apunta hacia -Z; 180 si mira al reves.
 @export var car_face_offset_deg: float = 0.0
 
-# Panel de depuracion: muestra el estado interno de la simulacion en pantalla.
+# Muestra la fila de estadisticas (casas / habitantes / tiendas).
 @export var show_debug: bool = true
+
+# Iconos dibujados en tiempo de ejecucion y colores de la fila
+const StatIcon = preload("res://Scripts/stat_icon.gd")
+const STATS_BG: Color = Color(0.93, 0.52, 0.15)
+const STATS_TEXT: Color = Color(0.18, 0.08, 0.02)
 
 var _network := RoadNetwork.new()
 var _residents: Array[CityResident] = []
 var _next_id: int = 0
 var _tick_acc: float = 0.0
 
-# Contadores de depuracion (no afectan a la simulacion)
-var _debug_label: Label = null
+# Etiquetas de la fila de estadisticas (casas, habitantes, tiendas)
+var _stat_house_label: Label = null
+var _stat_people_label: Label = null
+var _stat_store_label: Label = null
+
+# Contadores internos (no afectan a la simulacion)
 var _trips_started: int = 0
 var _purchases: int = 0
 
@@ -45,7 +54,7 @@ var _last_logged: String = ""
 
 func _ready() -> void:
 
-	_create_debug_overlay()
+	_create_stats_hud()
 
 
 func _process(delta: float) -> void:
@@ -75,7 +84,7 @@ func _tick(dt: float) -> void:
 	for r in _residents:
 		_update_resident(r, dt, city["stores"])
 
-	_update_debug(city)
+	_update_stats(city)
 
 
 # Lee del BuildingPlacer las viviendas, tiendas y caminos
@@ -162,53 +171,73 @@ func _type_from_category(category: String) -> String:
 
 
 # ============================================================
-# DEPURACION EN PANTALLA
+# ESTADISTICAS EN PANTALLA (ICONOS)
 # ============================================================
+# Muestra solo lo esencial: casas, habitantes y tiendas, cada uno
+# con un icono dibujado y su numero. Los contadores internos de la
+# simulacion (viajes, compras) ya no se muestran.
 
-func _create_debug_overlay() -> void:
+func _create_stats_hud() -> void:
 
 	if not show_debug:
 		return
 
 	var layer := CanvasLayer.new()
-	layer.name = "ActivityDebug"
+	layer.name = "ActivityStats"
 	layer.layer = 1
 	add_child(layer)
 
 	var panel := PanelContainer.new()
-	panel.position = Vector2(16.0, 66.0)
+	panel.position = Vector2(16.0, 84.0)
+	panel.add_theme_stylebox_override("panel", _stats_panel_style())
 	layer.add_child(panel)
 
-	_debug_label = Label.new()
-	_debug_label.add_theme_font_size_override("font_size", 14)
-	panel.add_child(_debug_label)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	panel.add_child(row)
 
-	_debug_label.text = "Actividad: sin datos"
+	var house := StatIcon.new(StatIcon.Shape.HOUSE, Color(1.0, 0.86, 0.35))
+	house.custom_minimum_size = Vector2(34, 34)
+	row.add_child(house)
+	_stat_house_label = house.set_count_label()
+
+	var person := StatIcon.new(StatIcon.Shape.PERSON, Color(1.0, 0.90, 0.72))
+	person.custom_minimum_size = Vector2(34, 34)
+	row.add_child(person)
+	_stat_people_label = person.set_count_label()
+
+	var store := StatIcon.new(StatIcon.Shape.SHOP, Color(0.55, 0.90, 1.0))
+	store.custom_minimum_size = Vector2(34, 34)
+	row.add_child(store)
+	_stat_store_label = store.set_count_label()
 
 
-func _update_debug(city: Dictionary) -> void:
+func _stats_panel_style() -> StyleBoxFlat:
 
-	if _debug_label == null:
-		return
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.12, 0.09, 0.06, 0.86)
+	style.border_color = STATS_BG
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(8)
+	style.content_margin_left = 12.0
+	style.content_margin_right = 12.0
+	style.content_margin_top = 8.0
+	style.content_margin_bottom = 8.0
 
-	_debug_label.text = "Casas: %d   Tiendas: %d   Carreteras: %d\nHabitantes: %d   Viajes: %d   Compras: %d\nIngreso comercial: %s\n[%s]" % [
-		city["houses"].size(),
-		city["stores"].size(),
-		city["roads"].size(),
-		_residents.size(),
-		_trips_started,
-		_purchases,
-		Economy.format(Economy.commercial_income_total),
-		_raw_status,
-	]
+	return style
 
-	# Tambien a la consola, para poder leerlo sin captura de pantalla.
-	# Solo cuando cambia, para no llenar la salida cada segundo.
-	var line := _debug_label.text.replace("\n", " | ")
 
-	if line != _last_logged:
-		_last_logged = line
-		print("[CityActivity] ", line)
+# Actualiza los tres numeros. Se llama en cada tick de simulacion.
+func _update_stats(city: Dictionary) -> void:
+
+	if _stat_house_label != null:
+		_stat_house_label.text = str(city["houses"].size())
+
+	if _stat_people_label != null:
+		_stat_people_label.text = str(_residents.size())
+
+	if _stat_store_label != null:
+		_stat_store_label.text = str(city["stores"].size())
 
 
 # Un habitante por cada nivel de vivienda (Regla 1)

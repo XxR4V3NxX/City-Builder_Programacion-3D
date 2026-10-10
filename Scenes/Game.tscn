@@ -12,6 +12,9 @@
 [ext_resource type="PackedScene" uid="uid://b1ogp1m1ybkul" path="res://Scenes/Cars/Car_Wagon.tscn" id="9_car4"]
 [ext_resource type="PackedScene" uid="uid://clq68xq1n0w13" path="res://Scenes/Cars/Hatchback_Car.tscn" id="10_car5"]
 
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dahhg"]
+albedo_color = Color(0.42, 0.55, 0.34, 1)
+
 [sub_resource type="PlaneMesh" id="PlaneMesh_0hqpg"]
 size = Vector2(100, 100)
 
@@ -48,12 +51,14 @@ tags = {
 [node name="Ground" type="StaticBody3D" parent="." unique_id=1060983771]
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Ground" unique_id=1781825657]
+material_override = SubResource("StandardMaterial3D_dahhg")
 mesh = SubResource("PlaneMesh_0hqpg")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Ground" unique_id=1429150196]
 shape = SubResource("BoxShape3D_6tldc")
 
 [node name="Grid" type="Node3D" parent="Ground" unique_id=655245609]
+visible = false
 script = ExtResource("1_iukft")
 
 [node name="Buildings" type="Node3D" parent="Ground" unique_id=262320945]
