@@ -33,6 +33,10 @@ const StatIcon = preload("res://Scripts/stat_icon.gd")
 const STATS_BG: Color = Color(0.93, 0.52, 0.15)
 const STATS_TEXT: Color = Color(0.18, 0.08, 0.02)
 
+# Estilo de los iconos: forma clara + acento naranja (hoja de iconos)
+const STATS_ICON: Color = Color(1.0, 0.96, 0.90)
+const STATS_ACCENT: Color = Color(0.93, 0.52, 0.15)
+
 var _network := RoadNetwork.new()
 var _residents: Array[CityResident] = []
 var _next_id: int = 0
@@ -42,6 +46,9 @@ var _tick_acc: float = 0.0
 var _stat_house_label: Label = null
 var _stat_people_label: Label = null
 var _stat_store_label: Label = null
+
+# Panel que contiene la fila, para poder colocarlo junto al dinero
+var _stats_panel: PanelContainer = null
 
 # Contadores internos (no afectan a la simulacion)
 var _trips_started: int = 0
@@ -55,6 +62,10 @@ var _last_logged: String = ""
 func _ready() -> void:
 
 	_create_stats_hud()
+
+	# El panel de dinero aun no tiene tamano en _ready: colocar la fila
+	# cuando el layout ya este resuelto.
+	call_deferred("_reposition_stats_panel")
 
 
 func _process(delta: float) -> void:
@@ -187,29 +198,45 @@ func _create_stats_hud() -> void:
 	layer.layer = 1
 	add_child(layer)
 
-	var panel := PanelContainer.new()
-	panel.position = Vector2(16.0, 84.0)
-	panel.add_theme_stylebox_override("panel", _stats_panel_style())
-	layer.add_child(panel)
+	_stats_panel = PanelContainer.new()
+	_stats_panel.add_theme_stylebox_override("panel", _stats_panel_style())
+	layer.add_child(_stats_panel)
 
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
-	panel.add_child(row)
+	_stats_panel.add_child(row)
 
-	var house := StatIcon.new(StatIcon.Shape.HOUSE, Color(1.0, 0.86, 0.35))
-	house.custom_minimum_size = Vector2(34, 34)
+	var house := StatIcon.new(StatIcon.Shape.HOUSE, STATS_ICON, STATS_ACCENT)
 	row.add_child(house)
 	_stat_house_label = house.set_count_label()
 
-	var person := StatIcon.new(StatIcon.Shape.PERSON, Color(1.0, 0.90, 0.72))
-	person.custom_minimum_size = Vector2(34, 34)
+	var person := StatIcon.new(StatIcon.Shape.PERSON, STATS_ICON, STATS_ACCENT)
 	row.add_child(person)
 	_stat_people_label = person.set_count_label()
 
-	var store := StatIcon.new(StatIcon.Shape.SHOP, Color(0.55, 0.90, 1.0))
-	store.custom_minimum_size = Vector2(34, 34)
+	var store := StatIcon.new(StatIcon.Shape.SHOP, STATS_ICON, STATS_ACCENT)
 	row.add_child(store)
 	_stat_store_label = store.set_count_label()
+
+
+# Coloca la fila de estadisticas justo a la derecha del panel de dinero.
+# Se vuelve a llamar en cada tick porque el panel de dinero cambia de
+# ancho (por ejemplo al mostrar "sin fondos").
+func _reposition_stats_panel() -> void:
+
+	if _stats_panel == null:
+		return
+
+	var money_panel := get_node_or_null("../UI/MoneyPanel")
+
+	if money_panel is Control:
+		var rect: Rect2 = (money_panel as Control).get_global_rect()
+		_stats_panel.position = Vector2(
+			rect.position.x + rect.size.x + 12.0,
+			rect.position.y
+		)
+	else:
+		_stats_panel.position = Vector2(16.0, 84.0)
 
 
 func _stats_panel_style() -> StyleBoxFlat:
@@ -238,6 +265,9 @@ func _update_stats(city: Dictionary) -> void:
 
 	if _stat_store_label != null:
 		_stat_store_label.text = str(city["stores"].size())
+
+	# Mantener la fila pegada a la derecha del dinero aunque cambie de ancho
+	_reposition_stats_panel()
 
 
 # Un habitante por cada nivel de vivienda (Regla 1)

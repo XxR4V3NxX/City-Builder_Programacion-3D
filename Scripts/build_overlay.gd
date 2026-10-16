@@ -31,6 +31,18 @@ const COLOR_LIGHT_TEXT: Color = Color(1.0, 0.98, 0.95)
 # Duracion de cada alerta
 const TOAST_TIME: float = 3.2
 
+# Iconos dibujados (martillo / vender / mover) para la barra de modos
+const StatIcon = preload("res://Scripts/stat_icon.gd")
+
+# Alto de la barra de construccion inferior (BuildMenu) mas un margen,
+# para dejar la barra de modos justo encima de ella.
+const BUILD_BAR_CLEARANCE: float = 190.0
+
+# Tamano del icono de los botones de modo y espacio que se reserva a su
+# izquierda para que el texto no lo pise.
+const MODE_ICON_SIZE: float = 22.0
+const MODE_BUTTON_TEXT_INSET: float = 40.0
+
 var _placer: Node = null
 
 # UI
@@ -96,13 +108,17 @@ func _build_mode_bar() -> void:
 	_mode_group = ButtonGroup.new()
 
 	_mode_bar = HBoxContainer.new()
-	_mode_bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	_mode_bar.alignment = BoxContainer.ALIGNMENT_END
 	_mode_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_mode_bar.add_theme_constant_override("separation", 8)
 	add_child(_mode_bar)
-	_mode_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	_mode_bar.offset_top = 14.0
-	_mode_bar.offset_bottom = 62.0
+
+	# Abajo a la derecha, justo encima de la barra de construccion
+	_mode_bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_mode_bar.offset_right = -16.0
+	_mode_bar.offset_left = -400.0
+	_mode_bar.offset_bottom = -BUILD_BAR_CLEARANCE
+	_mode_bar.offset_top = -BUILD_BAR_CLEARANCE - 50.0
 
 	var holder := PanelContainer.new()
 	holder.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -113,28 +129,43 @@ func _build_mode_bar() -> void:
 	row.add_theme_constant_override("separation", 6)
 	holder.add_child(row)
 
-	_add_mode_button(row, "Construir", MODE_BUILD)
-	_add_mode_button(row, "Vender", MODE_SELL)
-	_add_mode_button(row, "Mover", MODE_MOVE)
+	_add_mode_button(row, "Construir", MODE_BUILD, StatIcon.Shape.HAMMER)
+	_add_mode_button(row, "Vender", MODE_SELL, StatIcon.Shape.SELL)
+	_add_mode_button(row, "Mover", MODE_MOVE, StatIcon.Shape.MOVE)
 
 
-func _add_mode_button(row: HBoxContainer, text: String, mode_value: int) -> void:
+func _add_mode_button(row: HBoxContainer, text: String, mode_value: int, icon_shape: int) -> void:
 	var button := Button.new()
 	button.text = text
 	button.toggle_mode = true
 	button.button_group = _mode_group
 	button.focus_mode = Control.FOCUS_NONE
-	button.custom_minimum_size = Vector2(104, 32)
-	button.add_theme_stylebox_override("normal", _button_style(COLOR_PANEL))
-	button.add_theme_stylebox_override("hover", _button_style(COLOR_HOVER))
-	button.add_theme_stylebox_override("pressed", _button_style(COLOR_PRESSED))
-	button.add_theme_stylebox_override("focus", _button_style(COLOR_PANEL))
+	button.custom_minimum_size = Vector2(112, 34)
+	button.add_theme_stylebox_override("normal", _button_style(COLOR_PANEL, MODE_BUTTON_TEXT_INSET))
+	button.add_theme_stylebox_override("hover", _button_style(COLOR_HOVER, MODE_BUTTON_TEXT_INSET))
+	button.add_theme_stylebox_override("pressed", _button_style(COLOR_PRESSED, MODE_BUTTON_TEXT_INSET))
+	button.add_theme_stylebox_override("focus", _button_style(COLOR_PANEL, MODE_BUTTON_TEXT_INSET))
 	button.add_theme_color_override("font_color", COLOR_TEXT)
 	button.add_theme_color_override("font_hover_color", COLOR_TEXT)
 	button.add_theme_color_override("font_pressed_color", COLOR_TEXT)
 	button.set_meta("mode_value", mode_value)
 	button.pressed.connect(_on_mode_button.bind(mode_value))
 	row.add_child(button)
+
+	_add_mode_icon(button, icon_shape)
+
+
+# Icono dibujado a la izquierda del texto del boton. El texto queda
+# centrado dentro del margen izquierdo extra que reserva el estilo.
+func _add_mode_icon(button: Button, icon_shape: int) -> void:
+	var glyph := StatIcon.new(icon_shape, COLOR_TEXT, COLOR_LIGHT_TEXT, MODE_ICON_SIZE)
+	glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(glyph)
+	glyph.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
+	glyph.offset_left = 10.0
+	glyph.offset_right = 10.0 + MODE_ICON_SIZE
+	glyph.offset_top = -MODE_ICON_SIZE * 0.5
+	glyph.offset_bottom = MODE_ICON_SIZE * 0.5
 
 
 func _on_mode_button(mode_value: int) -> void:
@@ -353,13 +384,13 @@ func _panel_style(color: Color, scale: float) -> StyleBoxFlat:
 	return style
 
 
-func _button_style(color: Color) -> StyleBoxFlat:
+func _button_style(color: Color, left_margin: float = 12.0) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = color
 	style.border_color = COLOR_BORDER
 	style.set_border_width_all(2)
 	style.set_corner_radius_all(8)
-	style.content_margin_left = 12.0
+	style.content_margin_left = left_margin
 	style.content_margin_right = 12.0
 	style.content_margin_top = 6.0
 	style.content_margin_bottom = 6.0
