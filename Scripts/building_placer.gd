@@ -84,6 +84,7 @@ var _moving_rot: float = 0.0
 # ============================================================
 
 func _ready() -> void:
+	print("building placer activo")
 	add_to_group("building_placer")
 	Economy.money_changed.connect(_on_money_changed)
 	_create_indicator()
@@ -318,15 +319,15 @@ func _alert_locked(def: Dictionary) -> void:
 	var category: String = str(def.get("category", ""))
 	var level: int = int(def.get("level", 0))
 	var required: int = BuildingCatalog.required_level(category, level)
-	var name: String = str(def.get("name", "este edificio"))
+	var edificio_name: String = str(def.get("name", "este edificio"))
 
 	if required <= 0:
-		alert_requested.emit("No puedes construir %s todavia." % name)
+		alert_requested.emit("No puedes construir %s todavia." % edificio_name)
 		return
 
 	alert_requested.emit(
 		"Necesitas una Residencia LVL %d construida para colocar %s."
-		% [required, name]
+		% [required, edificio_name]
 	)
 
 
@@ -370,6 +371,7 @@ func _is_upgrade_target(existing: Node3D) -> bool:
 # CONSTRUIR
 # ============================================================
 
+
 func place_building() -> void:
 	if selected_def.is_empty() or selected_scene == null:
 		return
@@ -409,7 +411,14 @@ func place_building() -> void:
 			gain_requested.emit(refund, "Mejora: ")
 
 	_spawn(scene, def, cell, pos, rotation_y)
+
+	# Actualizar las carreteras después de registrar la nueva pieza.
+	if str(def.get("category", "")) == BuildingCatalog.CATEGORY_ROAD:
+		print("Colocación de carretera detectada en: ", cell)
+		_refresh_roads_around(cell)
+
 	buildings_changed.emit()
+
 
 
 func _spawn(scene: PackedScene, def: Dictionary, cell: Vector2i, pos: Vector3, rot_deg: float) -> Node3D:
@@ -682,3 +691,140 @@ func _on_money_changed(_value: int) -> void:
 
 	if not Economy.can_afford(selected_cost):
 		cancel_building()
+		
+
+
+
+# True si el elemento es una carretera colocada.
+# Usa la constante del catalogo (CATEGORY_ROAD = "road").
+func _is_road(item) -> bool:
+
+	return is_instance_valid(item) and str(item.get_meta("category", "")) == BuildingCatalog.CATEGORY_ROAD
+
+
+# Conjunto de celdas con carretera: Vector2i -> true (formato de RoadAutotile)
+func _road_cells() -> Dictionary:
+
+	var roads: Dictionary = {}
+
+	for cell in buildings:
+		if _is_road(buildings[cell]):
+			roads[cell] = true
+
+	return roads
+
+
+# Recalcula la pieza de la celda cambiada y de sus vecinas que sean carretera
+func _refresh_roads_around(cell: Vector2i) -> void:
+	print("AUTOTILING ACTIVO")
+	var roads: Dictionary = _road_cells()
+
+	print("\n--- AUTOTILING ---")
+	print("Celda modificada: ", cell)
+	print("Carreteras registradas: ", roads.keys())
+
+	for c in RoadAutotile.affected_cells(cell):
+		if roads.has(c):
+			print("Actualizando carretera: ", c)
+			_update_road_at(c, roads)
+
+
+# Aplica la pieza correcta (escena y rotacion) a una carretera
+func _update_road_at(cell: Vector2i, roads: Dictionary) -> void:
+	var mask := RoadAutotile.mask_for(cell, roads)
+	var piece := RoadAutotile.piece_for(cell, roads)
+	var kind: int = piece["kind"]
+
+	print(
+		"Celda: ", cell,
+		" | Mascara: ", mask,
+		" | Tipo: ", kind,
+		" | Rotacion: ", piece["rotation"]
+	)
+
+	if kind == RoadAutotile.Kind.NONE:
+		kind = RoadAutotile.Kind.STRAIGHT
+
+	var item: Node3D = buildings[cell]
+
+	if int(item.get_meta("road_kind", -1)) != kind:
+		item = _swap_road_scene(cell, item, kind)
+		print("Carretera final: ", item.name)
+		print("Visible: ", item.is_visible_in_tree())
+		print("Posición global: ", item.global_position)
+		print("Hijos del modelo: ", item.get_child_count())
+		
+	item.rotation.y = deg_to_rad(
+		RoadAutotile.rotation_degrees_y(piece["rotation"])
+	)
+
+
+# Reemplaza una carretera por la escena de otro tipo, conservando posicion y datos
+func _swap_road_scene(cell: Vector2i, old: Node3D, kind: int) -> Node3D:
+	var path: String = _road_scene_path(kind)
+
+	if path.is_empty() or not ResourceLoader.exists(path):
+		push_error("Escena de carretera no encontrada: " + path)
+		return old
+
+	var packed: PackedScene = load(path)
+
+	if packed == null:
+		push_error("No se pudo cargar la escena: " + path)
+		return old
+
+	var item := packed.instantiate() as Node3D
+
+	if item == null:
+		push_error("La escena no tiene un nodo raíz Node3D: " + path)
+		return old
+
+	buildings_container.add_child(item)
+	item.global_transform = old.global_transform
+
+	for key in ["def_id", "category", "level", "cost"]:
+		item.set_meta(key, old.get_meta(key, null))
+
+	item.set_meta("cell", cell)
+	item.set_meta("road_kind", kind)
+	item.set_meta("local_aabb", _compute_local_aabb(item))
+
+	buildings[cell] = item
+	old.queue_free()
+
+	return item
+
+
+# Escena de cada tipo de pieza, tomada del catalogo por id.
+# Mapeo segun los nombres de los modelos (ver notas abajo).
+func _road_scene_path(kind: int) -> String:
+
+	var id: String = ""
+
+	match kind:
+		RoadAutotile.Kind.STRAIGHT:
+			id = "road_straight"        # Road_Straight.tscn
+		RoadAutotile.Kind.CORNER:
+			id = "road_corner"          # Road_Corner.tscn
+		RoadAutotile.Kind.T:
+			id = "road_split"        # Road_Junction.tscn (conjuncion en T)
+		RoadAutotile.Kind.CROSS:
+			id = "road_junction"        # Road_Straight_Crossing.tscn (cruce de 4)
+		RoadAutotile.Kind.DEAD_END:
+			id = "road_straight"        # PROVISIONAL: no hay modelo de fin de camino
+
+	var def: Dictionary = BuildingCatalog.get_def_by_id(id)
+
+	if def.is_empty():
+		push_error("No existe el ID de carretera: " + id)
+		return ""
+
+	var path: String = str(def.get("scene", ""))
+
+	if not ResourceLoader.exists(path):
+		push_error("No existe la escena: " + path)
+		return ""
+
+	print("Autotiling: ", id, " -> ", path)
+
+	return path

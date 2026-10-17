@@ -1,16 +1,6 @@
 extends Control
 
 
-# ============================================================
-# OVERLAY DE CONSTRUCCION
-# ============================================================
-# Anade a la UI:
-#   - una barra con los modos Construir / Vender / Mover
-#   - alertas (toasts) poco intrusivas pero notables
-#   - un dialogo modal para confirmar o cancelar una venta
-# Escucha al BuildingPlacer (grupo "building_placer") y actua
-# sobre el.
-
 # Valores de los modos del BuildingPlacer (enum Mode)
 const MODE_BUILD: int = 0
 const MODE_SELL: int = 1
