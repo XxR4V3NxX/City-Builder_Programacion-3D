@@ -637,6 +637,7 @@ func try_move() -> void:
 	)
 
 
+
 func _drop_move() -> void:
 	var pos: Vector3 = snap_to_grid(get_mouse_world_position())
 	var cell: Vector2i = _cell_from_position(pos)
@@ -645,11 +646,22 @@ func _drop_move() -> void:
 		alert_requested.emit("Esa celda ya esta ocupada.")
 		return
 
-	moving_item.global_position = pos
-	_apply_move_cell(moving_item, cell)
+	# Guardar la celda de origen antes de actualizarla.
+	var old_cell: Vector2i = _moving_cell
+	var moved_item: Node3D = moving_item
+	var was_road: bool = _is_road(moved_item)
+
+	moved_item.global_position = pos
+	_apply_move_cell(moved_item, cell)
 	moving_item = null
 
+	# Actualizar las carreteras del origen y del destino.
+	if was_road:
+		_refresh_roads_around(old_cell)
+		_refresh_roads_around(cell)
+
 	buildings_changed.emit()
+
 
 
 func cancel_move() -> void:
