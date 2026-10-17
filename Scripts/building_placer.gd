@@ -53,6 +53,11 @@ var selected_def: Dictionary = {}
 var selected_scene: PackedScene = null
 var selected_cost: int = 0
 
+#colocacion multiple de carreteras
+var _road_dragging:bool = false
+var _road_drag_cells: Dictionary = {}
+var _road_drag_last_cell: Vector2i = Vector2i.ZERO
+
 # Metadatos del edificio actualmente seleccionado
 # type: "house" | "store" | "road"  /  level: nivel de la vivienda
 var selected_type: String = ""
@@ -77,6 +82,9 @@ var moving_item: Node3D = null
 var _moving_cell: Vector2i = Vector2i.ZERO
 var _moving_pos: Vector3 = Vector3.ZERO
 var _moving_rot: float = 0.0
+
+# Colocación múltiple de carreteras
+
 
 
 # ============================================================
@@ -116,6 +124,10 @@ func _process_build() -> void:
 	var cell: Vector2i = _cell_from_position(pos)
 	var check: Dictionary = _can_place_at(cell)
 	_show_indicator(pos, check["ok"])
+
+	# Colocar carreteras mientras se mantiene presionado el ratón.
+	if _road_dragging and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		_process_road_drag(pos)
 
 
 func _process_move() -> void:
@@ -419,7 +431,93 @@ func place_building() -> void:
 
 	buildings_changed.emit()
 
+func _start_road_drag() -> void:
+	if selected_def.is_empty():
+		return
 
+	if selected_type != BuildingCatalog.CATEGORY_ROAD:
+		return
+
+	_road_dragging = true
+	_road_drag_cells.clear()
+
+	var pos: Vector3 = snap_to_grid(get_mouse_world_position())
+	_road_drag_last_cell = _cell_from_position(pos)
+
+	_process_road_drag(pos)
+
+
+func _process_road_drag(pos: Vector3) -> void:
+	if not _road_dragging:
+		return
+
+	var current_cell: Vector2i = _cell_from_position(pos)
+
+	var distance_x: int = abs(current_cell.x - _road_drag_last_cell.x)
+	var distance_y: int = abs(current_cell.y - _road_drag_last_cell.y)
+	var steps: int = maxi(distance_x, distance_y)
+
+	if steps == 0:
+		_place_road_drag_cell(current_cell)
+		return
+
+	# Procesar también las celdas intermedias.
+	for i in range(steps + 1):
+		if not _road_dragging:
+			return
+
+		var t: float = float(i) / float(steps)
+
+		var cell := Vector2i(
+			roundi(lerpf(float(_road_drag_last_cell.x), float(current_cell.x), t)),
+			roundi(lerpf(float(_road_drag_last_cell.y), float(current_cell.y), t))
+		)
+
+		_place_road_drag_cell(cell)
+
+	_road_drag_last_cell = current_cell
+
+
+func _place_road_drag_cell(cell: Vector2i) -> void:
+	if _road_drag_cells.has(cell):
+		return
+
+	# Registrar el intento para no repetirlo durante el mismo trazo.
+	_road_drag_cells[cell] = true
+
+	if selected_def.is_empty() or selected_scene == null:
+		_road_dragging = false
+		return
+
+	if not is_def_unlocked(selected_def):
+		_alert_locked(selected_def)
+		_road_dragging = false
+		return
+
+	var check: Dictionary = _can_place_at(cell)
+
+	if not check["ok"]:
+		return
+
+	var scene: PackedScene = selected_scene
+	var def: Dictionary = selected_def
+	var cost: int = selected_cost
+	var pos: Vector3 = _cell_to_position(cell)
+
+	if not Economy.can_afford(cost):
+		alert_requested.emit("No tienes fondos suficientes.")
+		_road_dragging = false
+		return
+
+	Economy.spend(cost)
+
+	# Crear la carretera y registrar la celda.
+	_spawn(scene, def, cell, pos, rotation_y)
+
+	# Actualizar las conexiones de esta carretera y sus vecinas.
+	_refresh_roads_around(cell)
+
+	buildings_changed.emit()
 
 func _spawn(scene: PackedScene, def: Dictionary, cell: Vector2i, pos: Vector3, rot_deg: float) -> Node3D:
 	var item: Node3D = scene.instantiate()
@@ -643,9 +741,14 @@ func _unhandled_input(event: InputEvent) -> void:
 func _left_click() -> void:
 	match mode:
 		Mode.BUILD:
-			place_building()
+			if selected_type == BuildingCatalog.CATEGORY_ROAD:
+				_start_road_drag()
+			else:
+				place_building()
+
 		Mode.SELL:
 			try_sell()
+
 		Mode.MOVE:
 			try_move()
 
