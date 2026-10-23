@@ -1,5 +1,6 @@
 [gd_scene format=4 uid="uid://jccghmjif2ee"]
 
+[ext_resource type="Script" uid="uid://bcpyedcnyjs5p" path="res://Scripts/game.gd" id="1_3cx6b"]
 [ext_resource type="Script" uid="uid://dnnv8vmidllv4" path="res://Scripts/grid.gd" id="1_iukft"]
 [ext_resource type="Script" uid="uid://sumf85hy48wa" path="res://Scripts/building_placer.gd" id="2_gl6un"]
 [ext_resource type="Script" uid="uid://bxk24mmgrfqyc" path="res://Scripts/camera_controller.gd" id="2_j5yw3"]
@@ -8,6 +9,7 @@
 [ext_resource type="Script" uid="uid://dhhl1dhgsjwy8" path="res://Scripts/build_overlay.gd" id="5_dahhg"]
 [ext_resource type="PackedScene" uid="uid://bvckowi5sbcs5" path="res://Scenes/Cars/Car_Sedan.tscn" id="6_car1"]
 [ext_resource type="PackedScene" uid="uid://c6bk5mds08inv" path="res://Scenes/Cars/Car_Taxi.tscn" id="7_car2"]
+[ext_resource type="Script" uid="uid://cdxqbq6wphy4j" path="res://Scripts/pause_menu.gd" id="7_wxwew"]
 [ext_resource type="PackedScene" uid="uid://dne8q08d2tfnl" path="res://Scenes/Cars/Car_Police.tscn" id="8_car3"]
 [ext_resource type="PackedScene" uid="uid://b1ogp1m1ybkul" path="res://Scenes/Cars/Car_Wagon.tscn" id="9_car4"]
 [ext_resource type="PackedScene" uid="uid://clq68xq1n0w13" path="res://Scenes/Cars/Hatchback_Car.tscn" id="10_car5"]
@@ -47,6 +49,7 @@ tags = {
 }
 
 [node name="World" type="Node3D" unique_id=108470096]
+script = ExtResource("1_3cx6b")
 
 [node name="Ground" type="StaticBody3D" parent="." unique_id=1060983771]
 
@@ -142,6 +145,11 @@ theme_override_constants/separation = 8
 layout_mode = 3
 anchors_preset = 0
 script = ExtResource("5_dahhg")
+
+[node name="PauseMenu" type="Control" parent="UI" unique_id=1120458692]
+layout_mode = 3
+anchors_preset = 0
+script = ExtResource("7_wxwew")
 
 [node name="CityActivity" type="Node3D" parent="." unique_id=479476831]
 script = ExtResource("5_b2bpf")

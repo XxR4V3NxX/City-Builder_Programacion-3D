@@ -83,7 +83,55 @@ corner_radius_top_right = 10
 corner_radius_bottom_right = 10
 corner_radius_bottom_left = 10
 
-[node name="StartMenu" type="Control" unique_id=203737768]
+[sub_resource type="StyleBoxFlat" id="SB_dialog"]
+content_margin_left = 24.0
+content_margin_top = 20.0
+content_margin_right = 24.0
+content_margin_bottom = 20.0
+bg_color = Color(0.93, 0.52, 0.15, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.55, 0.25, 0.05, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="SB_input"]
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+bg_color = Color(1, 0.98, 0.94, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.55, 0.25, 0.05, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="SB_input_focus"]
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+bg_color = Color(1, 1, 1, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.35, 0.15, 0.02, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="StartMenu" type="Control" unique_id=1476712104]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -92,7 +140,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_script")
 
-[node name="Background" type="ColorRect" parent="." unique_id=1782125577]
+[node name="Background" type="ColorRect" parent="." unique_id=1059040896]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -101,7 +149,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.09, 0.11, 0.16, 1)
 
-[node name="Sky" type="ColorRect" parent="." unique_id=806479939]
+[node name="Sky" type="ColorRect" parent="." unique_id=1239923011]
 layout_mode = 1
 anchors_preset = 12
 anchor_top = 1.0
@@ -112,7 +160,7 @@ grow_horizontal = 2
 grow_vertical = 0
 color = Color(0.13, 0.16, 0.23, 1)
 
-[node name="Center" type="CenterContainer" parent="." unique_id=1791646801]
+[node name="Center" type="CenterContainer" parent="." unique_id=729594801]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -120,11 +168,11 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Menu" type="VBoxContainer" parent="Center" unique_id=1950945356]
+[node name="Menu" type="VBoxContainer" parent="Center" unique_id=1779001653]
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="Title" type="Label" parent="Center/Menu" unique_id=1657026717]
+[node name="Title" type="Label" parent="Center/Menu" unique_id=137255335]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.93, 0.52, 0.15, 1)
 theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.45)
@@ -134,32 +182,46 @@ theme_override_font_sizes/font_size = 64
 text = "CITY BUILDER"
 horizontal_alignment = 1
 
-[node name="Subtitle" type="Label" parent="Center/Menu" unique_id=661161413]
+[node name="Subtitle" type="Label" parent="Center/Menu" unique_id=66591983]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.78, 0.8, 0.86, 1)
 theme_override_font_sizes/font_size = 20
 text = "Construye tu ciudad desde cero"
 horizontal_alignment = 1
 
-[node name="Spacer" type="Control" parent="Center/Menu" unique_id=1925740792]
+[node name="Spacer" type="Control" parent="Center/Menu" unique_id=1793142691]
 custom_minimum_size = Vector2(0, 24)
 layout_mode = 2
 
-[node name="PlayButton" type="Button" parent="Center/Menu" unique_id=844986388]
+[node name="NewGameButton" type="Button" parent="Center/Menu" unique_id=1841838604]
 custom_minimum_size = Vector2(280, 60)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.18, 0.08, 0.02, 1)
 theme_override_colors/font_focus_color = Color(0.18, 0.08, 0.02, 1)
 theme_override_colors/font_pressed_color = Color(0.1, 0.05, 0.01, 1)
 theme_override_colors/font_hover_color = Color(0.1, 0.05, 0.01, 1)
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 26
 theme_override_styles/normal = ExtResource("2_naranja")
 theme_override_styles/pressed = SubResource("SB_button_pressed")
 theme_override_styles/hover = SubResource("SB_button_hover")
+theme_override_styles/disabled = SubResource("SB_grey")
 theme_override_styles/focus = SubResource("SB_button_hover")
-text = "Jugar"
+text = "Nueva partida"
 
-[node name="QuitButton" type="Button" parent="Center/Menu" unique_id=1419715484]
+[node name="LoadGameButton" type="Button" parent="Center/Menu" unique_id=1729114649]
+custom_minimum_size = Vector2(280, 54)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.95, 0.97, 1)
+theme_override_colors/font_pressed_color = Color(0.85, 0.85, 0.9, 1)
+theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 22
+theme_override_styles/normal = SubResource("SB_grey")
+theme_override_styles/pressed = SubResource("SB_grey_pressed")
+theme_override_styles/hover = SubResource("SB_grey_hover")
+theme_override_styles/focus = SubResource("SB_grey_hover")
+text = "Cargar partida"
+
+[node name="QuitButton" type="Button" parent="Center/Menu" unique_id=1067586674]
 custom_minimum_size = Vector2(280, 54)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.95, 0.97, 1)
@@ -172,7 +234,213 @@ theme_override_styles/hover = SubResource("SB_grey_hover")
 theme_override_styles/focus = SubResource("SB_grey_hover")
 text = "Salir"
 
-[node name="Footer" type="Label" parent="." unique_id=1911923051]
+[node name="Status" type="Label" parent="Center/Menu" unique_id=1775542787]
+custom_minimum_size = Vector2(280, 22)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.55, 1)
+theme_override_font_sizes/font_size = 15
+horizontal_alignment = 1
+
+[node name="NameDialog" type="Control" parent="." unique_id=1288875278]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="ColorRect" parent="NameDialog" unique_id=1470021162]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.55)
+
+[node name="Center" type="CenterContainer" parent="NameDialog" unique_id=1798378491]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="NameDialog/Center" unique_id=466830397]
+layout_mode = 2
+theme_override_styles/panel = SubResource("SB_dialog")
+
+[node name="Box" type="VBoxContainer" parent="NameDialog/Center/Panel" unique_id=2105746186]
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="NameDialog/Center/Panel/Box" unique_id=1647825503]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.18, 0.08, 0.02, 1)
+theme_override_font_sizes/font_size = 24
+text = "Nueva partida"
+horizontal_alignment = 1
+
+[node name="Hint" type="Label" parent="NameDialog/Center/Panel/Box" unique_id=1031122347]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.28, 0.14, 0.05, 1)
+theme_override_font_sizes/font_size = 15
+text = "Como se llamara tu ciudad?"
+horizontal_alignment = 1
+
+[node name="NameEdit" type="LineEdit" parent="NameDialog/Center/Panel/Box" unique_id=2094917660]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.15, 0.08, 0.03, 1)
+theme_override_colors/font_placeholder_color = Color(0.55, 0.35, 0.18, 1)
+theme_override_colors/caret_color = Color(0.15, 0.08, 0.03, 1)
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("SB_input")
+theme_override_styles/focus = SubResource("SB_input_focus")
+placeholder_text = "Mi Ciudad"
+max_length = 40
+caret_blink = true
+
+[node name="NameError" type="Label" parent="NameDialog/Center/Panel/Box" unique_id=578483108]
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.4, 0.06, 0.03, 1)
+theme_override_font_sizes/font_size = 14
+horizontal_alignment = 1
+
+[node name="Buttons" type="HBoxContainer" parent="NameDialog/Center/Panel/Box" unique_id=461284977]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="Accept" type="Button" parent="NameDialog/Center/Panel/Box/Buttons" unique_id=2014168194]
+custom_minimum_size = Vector2(150, 42)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.98, 0.95, 1)
+theme_override_colors/font_pressed_color = Color(1, 0.98, 0.95, 1)
+theme_override_colors/font_hover_color = Color(1, 0.98, 0.95, 1)
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("SB_grey")
+theme_override_styles/pressed = SubResource("SB_grey_pressed")
+theme_override_styles/hover = SubResource("SB_grey_hover")
+theme_override_styles/focus = SubResource("SB_grey_hover")
+text = "Crear ciudad"
+
+[node name="Cancel" type="Button" parent="NameDialog/Center/Panel/Box/Buttons" unique_id=291627691]
+custom_minimum_size = Vector2(120, 42)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.98, 0.95, 1)
+theme_override_colors/font_pressed_color = Color(1, 0.98, 0.95, 1)
+theme_override_colors/font_hover_color = Color(1, 0.98, 0.95, 1)
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("SB_grey")
+theme_override_styles/pressed = SubResource("SB_grey_pressed")
+theme_override_styles/hover = SubResource("SB_grey_hover")
+theme_override_styles/focus = SubResource("SB_grey_hover")
+text = "Cancelar"
+
+[node name="LoadDialog" type="Control" parent="." unique_id=1156384247]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="ColorRect" parent="LoadDialog" unique_id=1478561850]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.55)
+
+[node name="Center" type="CenterContainer" parent="LoadDialog" unique_id=1304428150]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="LoadDialog/Center" unique_id=889246868]
+layout_mode = 2
+theme_override_styles/panel = SubResource("SB_dialog")
+
+[node name="Box" type="VBoxContainer" parent="LoadDialog/Center/Panel" unique_id=1478743373]
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="LoadDialog/Center/Panel/Box" unique_id=1306418511]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.18, 0.08, 0.02, 1)
+theme_override_font_sizes/font_size = 24
+text = "Cargar partida"
+horizontal_alignment = 1
+
+[node name="Hint" type="Label" parent="LoadDialog/Center/Panel/Box" unique_id=1716656938]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.28, 0.14, 0.05, 1)
+theme_override_font_sizes/font_size = 15
+text = "ID de la partida guardada"
+horizontal_alignment = 1
+
+[node name="IdEdit" type="LineEdit" parent="LoadDialog/Center/Panel/Box" unique_id=284435761]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.15, 0.08, 0.03, 1)
+theme_override_colors/font_placeholder_color = Color(0.55, 0.35, 0.18, 1)
+theme_override_colors/caret_color = Color(0.15, 0.08, 0.03, 1)
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("SB_input")
+theme_override_styles/focus = SubResource("SB_input_focus")
+placeholder_text = "1"
+caret_blink = true
+
+[node name="LoadError" type="Label" parent="LoadDialog/Center/Panel/Box" unique_id=1882050401]
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.4, 0.06, 0.03, 1)
+theme_override_font_sizes/font_size = 14
+horizontal_alignment = 1
+
+[node name="Buttons" type="HBoxContainer" parent="LoadDialog/Center/Panel/Box" unique_id=934746803]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="Accept" type="Button" parent="LoadDialog/Center/Panel/Box/Buttons" unique_id=973654304]
+custom_minimum_size = Vector2(150, 42)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.98, 0.95, 1)
+theme_override_colors/font_pressed_color = Color(1, 0.98, 0.95, 1)
+theme_override_colors/font_hover_color = Color(1, 0.98, 0.95, 1)
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("SB_grey")
+theme_override_styles/pressed = SubResource("SB_grey_pressed")
+theme_override_styles/hover = SubResource("SB_grey_hover")
+theme_override_styles/focus = SubResource("SB_grey_hover")
+text = "Cargar"
+
+[node name="Cancel" type="Button" parent="LoadDialog/Center/Panel/Box/Buttons" unique_id=2023117494]
+custom_minimum_size = Vector2(120, 42)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.98, 0.95, 1)
+theme_override_colors/font_pressed_color = Color(1, 0.98, 0.95, 1)
+theme_override_colors/font_hover_color = Color(1, 0.98, 0.95, 1)
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("SB_grey")
+theme_override_styles/pressed = SubResource("SB_grey_pressed")
+theme_override_styles/hover = SubResource("SB_grey_hover")
+theme_override_styles/focus = SubResource("SB_grey_hover")
+text = "Cancelar"
+
+[node name="Footer" type="Label" parent="." unique_id=1034695664]
 layout_mode = 1
 anchors_preset = 3
 anchor_left = 1.0
@@ -187,5 +455,5 @@ grow_horizontal = 0
 grow_vertical = 0
 theme_override_colors/font_color = Color(0.5, 0.53, 0.6, 1)
 theme_override_font_sizes/font_size = 14
-text = "Clic izquierdo: construir   |   Clic derecho / ESC: cancelar   |   Q / E: rotar"
+text = "Clic izquierdo: construir   |   Clic derecho / ESC: cancelar   |   Q / E: rotar   |   P: pausa"
 horizontal_alignment = 2
