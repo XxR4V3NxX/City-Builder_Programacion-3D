@@ -2,10 +2,12 @@
 require("dotenv").config();
 
 const express = require("express");
+const path = require("path");
 const pool = require("./db");
 
 const app = express();
 app.use(express.json());
+app.use(express.static(path.join(__dirname, "public")));
 
 const PORT = Number(process.env.PORT || 3000);
 
@@ -198,6 +200,43 @@ app.get("/city/load/:id", async (req, res) => {
         res.status(500).json({
             success: false,
             message: "No se pudo cargar la partida"
+        });
+    }
+});
+
+// Ranking de partidas, ordenadas por población y dinero.
+app.get("/leaderboard", async (req, res) => {
+    const limit = Math.min(Number(req.query.limit || 10), 100);
+
+    if (!Number.isSafeInteger(limit) || limit < 1) {
+        return res.status(400).json({
+            success: false,
+            message: "Limite invalido"
+        });
+    }
+
+    try {
+        const result = await pool.query(
+            `SELECT c.id, c.name, c.money, c.population,
+                    COUNT(b.id)::int AS building_count
+             FROM cities c
+             LEFT JOIN buildings b ON b.city_id = c.id
+             GROUP BY c.id
+             ORDER BY c.population DESC, c.money DESC
+             LIMIT $1`,
+            [limit]
+        );
+
+        res.json({
+            success: true,
+            leaderboard: result.rows
+        });
+    } catch (error) {
+        console.error(error);
+
+        res.status(500).json({
+            success: false,
+            message: "No se pudo cargar el ranking"
         });
     }
 });
