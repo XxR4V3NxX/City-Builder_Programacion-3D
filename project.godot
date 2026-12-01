@@ -19,6 +19,7 @@ config/icon="res://icon.svg"
 
 Economy="*res://Scripts/economy.gd"
 DatabaseManager="*res://Scripts/database_manager.gd"
+Settings="*uid://cbkc6uxtlrsh8"
 
 [display]
 

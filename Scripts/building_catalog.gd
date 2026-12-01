@@ -38,10 +38,10 @@ const BUILDINGS: Array = [
 	{"id": "res_lvl5", "name": "Residencia LVL 5", "scene": "res://Scenes/Buildings/Building_G2.tscn", "cost": 800, "category": CATEGORY_RESIDENCE, "level": 5},
 	{"id": "res_lvl6", "name": "Residencia LVL 6", "scene": "res://Scenes/Buildings/Building_H2.tscn", "cost": 800, "category": CATEGORY_RESIDENCE, "level": 6},
 	{"id": "road_straight", "name": "Carretera", "scene": "res://Scenes/Roads/Road_Straight.tscn", "cost": 50, "category": CATEGORY_ROAD, "level": 0},
-	{"id": "road_split", "name": "Carretera", "scene": "res://Scenes/Roads/Road_Split.tscn", "cost": 50, "category": CATEGORY_ROAD, "level": 0},
+	{"id": "road_split", "name": "Carretera", "scene": "res://Scenes/Roads/Road_Split.tscn", "cost": 50, "category": CATEGORY_ROAD, "level": 0, "auto": true},
 	{"id": "road_crossing", "name": "Carretera camino", "scene": "res://Scenes/Roads/Road_Straight_Crossing.tscn", "cost": 50, "category": CATEGORY_ROAD, "level": 0},
-	{"id": "road_junction", "name": "Carretera Conjuncion", "scene": "res://Scenes/Roads/Road_Junction.tscn", "cost": 50, "category": CATEGORY_ROAD, "level": 0},
-	{"id": "road_corner", "name": "Carretera Esquina", "scene": "res://Scenes/Roads/Road_Corner.tscn", "cost": 51, "category": CATEGORY_ROAD, "level": 0},
+	{"id": "road_junction", "name": "Carretera Conjuncion", "scene": "res://Scenes/Roads/Road_Junction.tscn", "cost": 50, "category": CATEGORY_ROAD, "level": 0, "auto": true},
+	{"id": "road_corner", "name": "Carretera Esquina", "scene": "res://Scenes/Roads/Road_Corner.tscn", "cost": 51, "category": CATEGORY_ROAD, "level": 0, "auto": true},
 ]
 
 

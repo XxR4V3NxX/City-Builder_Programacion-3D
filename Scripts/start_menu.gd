@@ -6,6 +6,7 @@ extends Control
 # Nueva partida: pide el nombre de la ciudad y entra al gameplay
 # (el backend crea la partida al primer guardado).
 # Cargar partida: pide el ID y trae del backend la ciudad guardada.
+# Opciones de video: pantalla completa y resolucion (autoload Settings).
 #
 # Los datos viajan por DatabaseManager (autoload), unica puerta al
 # backend Node.js + PostgreSQL de res://Backend.
@@ -30,6 +31,10 @@ const NAME_MAX_LENGTH: int = 40
 @onready var _load_error: Label = $LoadDialog/Center/Panel/Box/LoadError
 @onready var _load_accept: Button = $LoadDialog/Center/Panel/Box/Buttons/Accept
 @onready var _load_cancel: Button = $LoadDialog/Center/Panel/Box/Buttons/Cancel
+
+# Controles de video creados por codigo (ver _build_video_options)
+var _resolution_option: OptionButton = null
+var _fullscreen_check: CheckBox = null
 
 # True mientras el backend responde a la carga
 var _busy: bool = false
@@ -59,6 +64,8 @@ func _ready() -> void:
 	if db != null and not db.load_finished.is_connected(_on_load_finished):
 		db.load_finished.connect(_on_load_finished)
 
+	_build_video_options()
+
 	# Para que se pueda entrar con Enter sin usar el raton
 	_new_button.grab_focus()
 
@@ -79,6 +86,45 @@ func _unhandled_input(event: InputEvent) -> void:
 		_close_load_dialog()
 	else:
 		get_tree().quit()
+
+
+# ============================================================
+# OPCIONES DE VIDEO
+# ============================================================
+
+# Crea el check de pantalla completa y el selector de resolucion
+# dentro del VBox del menu, justo antes del boton "Salir".
+func _build_video_options() -> void:
+	var box: Control = $Center/Menu
+
+	_fullscreen_check = CheckBox.new()
+	_fullscreen_check.text = "Pantalla completa"
+	_fullscreen_check.button_pressed = Settings.fullscreen
+	_fullscreen_check.toggled.connect(_on_fullscreen_toggled)
+	box.add_child(_fullscreen_check)
+	box.move_child(_fullscreen_check, _quit_button.get_index())
+
+	_resolution_option = OptionButton.new()
+
+	for i in Settings.RESOLUTIONS.size():
+		var r: Vector2i = Settings.RESOLUTIONS[i]
+		_resolution_option.add_item("%d x %d" % [r.x, r.y], i)
+
+	_resolution_option.select(Settings.resolution_index)
+	_resolution_option.item_selected.connect(_on_resolution_selected)
+	# En pantalla completa la resolucion la decide el monitor
+	_resolution_option.disabled = Settings.fullscreen
+	box.add_child(_resolution_option)
+	box.move_child(_resolution_option, _quit_button.get_index())
+
+
+func _on_fullscreen_toggled(on: bool) -> void:
+	Settings.set_fullscreen(on)
+	_resolution_option.disabled = on
+
+
+func _on_resolution_selected(index: int) -> void:
+	Settings.set_resolution_index(index)
 
 
 # ============================================================
