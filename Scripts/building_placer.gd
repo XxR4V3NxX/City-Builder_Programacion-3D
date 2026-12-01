@@ -365,19 +365,65 @@ func _alert_locked(def: Dictionary) -> void:
 # ============================================================
 
 func _can_place_at(cell: Vector2i) -> Dictionary:
+	var needs_base: bool = _selected_requires_upgrade()
+
 	if not buildings.has(cell):
-		return {"ok": true, "upgrade": null}
+		# Una residencia de nivel N>=2 solo se coloca sobre una de nivel N-1.
+		if needs_base:
+			return {"ok": false, "upgrade": null, "reason": "needs_base"}
+		return {"ok": true, "upgrade": null, "reason": ""}
 
 	var existing = buildings[cell]
 
 	if not is_instance_valid(existing):
-		return {"ok": true, "upgrade": null}
+		if needs_base:
+			return {"ok": false, "upgrade": null, "reason": "needs_base"}
+		return {"ok": true, "upgrade": null, "reason": ""}
 
 	# Celda ocupada: solo se permite si es una mejora valida
 	if _is_upgrade_target(existing):
-		return {"ok": true, "upgrade": existing}
+		return {"ok": true, "upgrade": existing, "reason": ""}
 
-	return {"ok": false, "upgrade": null}
+	if needs_base:
+		return {"ok": false, "upgrade": null, "reason": "wrong_base"}
+
+	return {"ok": false, "upgrade": null, "reason": "occupied"}
+
+
+# True cuando el edificio seleccionado solo puede colocarse mejorando
+# in-place una residencia del nivel inmediatamente inferior.
+func _selected_requires_upgrade() -> bool:
+	if selected_def.is_empty():
+		return false
+
+	var category: String = str(selected_def.get("category", ""))
+	var level: int = int(selected_def.get("level", 0))
+
+	return category == BuildingCatalog.CATEGORY_RESIDENCE and level >= 2
+
+
+# True cuando el elemento ya colocado vive sobre su residencia base
+# (nivel N>=2) y por lo tanto no debe poder reubicarse.
+func _is_locked_in_place(item: Node3D) -> bool:
+	if item == null or not is_instance_valid(item):
+		return false
+
+	return str(item.get_meta("category", "")) == BuildingCatalog.CATEGORY_RESIDENCE \
+		and int(item.get_meta("level", 0)) >= 2
+
+
+# Mensaje de alerta segun el motivo del rechazo
+func _placement_alert(reason: String) -> String:
+	var level: int = int(selected_def.get("level", 0))
+	var name: String = str(selected_def.get("name", "este edificio"))
+
+	match reason:
+		"needs_base":
+			return "Coloca %s sobre una Residencia LVL %d (mejora in-place)." % [name, level - 1]
+		"wrong_base":
+			return "Solo puedes colocar %s sobre una Residencia LVL %d." % [name, level - 1]
+		_:
+			return "Esa celda ya esta ocupada."
 
 
 func _is_upgrade_target(existing: Node3D) -> bool:
@@ -419,7 +465,7 @@ func place_building() -> void:
 	var check: Dictionary = _can_place_at(cell)
 
 	if not check["ok"]:
-		alert_requested.emit("Esa celda ya esta ocupada.")
+		alert_requested.emit(_placement_alert(str(check.get("reason", ""))))
 		return
 
 	if not Economy.can_afford(selected_cost):
@@ -639,6 +685,14 @@ func try_move() -> void:
 	if target == null:
 		return
 
+	# Una residencia mejorada (nivel N>=2) vive sobre su base: no se mueve.
+	if _is_locked_in_place(target):
+		alert_requested.emit(
+			"%s esta sobre su residencia base y no se puede mover. Vende o mejora la base."
+			% _display_name_of(target)
+		)
+		return
+
 	moving_item = target
 	_moving_cell = target.get_meta("cell", Vector2i.ZERO)
 	_moving_pos = target.global_position
@@ -647,6 +701,10 @@ func try_move() -> void:
 	# Liberar su celda mientras se mueve
 	if buildings.get(_moving_cell) == target:
 		buildings.erase(_moving_cell)
+
+	# Recalcular las carreteras vecinas: la que se levanta ya no conecta
+	if _is_road(target):
+		_refresh_roads_around(_moving_cell)
 
 	alert_requested.emit(
 		"Moviendo %s. Clic para colocar, clic derecho para cancelar."
@@ -688,6 +746,11 @@ func cancel_move() -> void:
 	moving_item.global_position = _moving_pos
 	moving_item.rotation.y = _moving_rot
 	_apply_move_cell(moving_item, _moving_cell)
+
+	# Devolver la carretera a su celda y recalcular sus vecinas
+	if _is_road(moving_item):
+		_refresh_roads_around(_moving_cell)
+
 	moving_item = null
 
 	buildings_changed.emit()
@@ -858,6 +921,20 @@ func _road_cells() -> Dictionary:
 	return roads
 
 
+# True si el mouse esta sobre un elemento de UI (barra de construccion, paneles).
+# Busca los nodos del grupo "ui_blocker" y revisa si contienen el mouse.
+func _mouse_over_ui() -> bool:
+
+	var mouse_pos: Vector2 = get_viewport().get_mouse_position()
+
+	for node in get_tree().get_nodes_in_group("ui_blocker"):
+		if node is Control and node.is_visible_in_tree():
+			if (node as Control).get_global_rect().has_point(mouse_pos):
+				return true
+
+	return false
+
+
 # Recalcula la pieza de la celda cambiada y de sus vecinas que sean carretera
 func _refresh_roads_around(cell: Vector2i) -> void:
 	print("AUTOTILING ACTIVO")
@@ -972,3 +1049,106 @@ func _road_scene_path(kind: int) -> String:
 	print("Autotiling: ", id, " -> ", path)
 
 	return path
+
+
+# ============================================================
+# GUARDAR / CARGAR PARTIDA
+# ============================================================
+
+# Estado de la ciudad para el backend: una entrada por celda ocupada.
+# El formato lo consume res://Backend/server.js (/city/save).
+func get_save_data() -> Array:
+	var data: Array = []
+
+	for cell in buildings:
+		var item = buildings[cell]
+
+		if not is_instance_valid(item):
+			continue
+
+		var def_id: String = str(item.get_meta("def_id", ""))
+
+		if def_id.is_empty():
+			continue
+
+		var pos: Vector3 = item.global_position
+
+		data.append({
+			"building_type": def_id,
+			"building_level": maxi(int(item.get_meta("level", 0)), 1),
+			"position_x": pos.x,
+			"position_z": pos.z,
+			"rotation_y": rad_to_deg(item.rotation.y),
+		})
+
+	return data
+
+
+# Reconstruye la ciudad con lo que devuelve /city/load/:id.
+func load_from_data(entries: Array) -> void:
+	clear_buildings()
+
+	var road_cells: Array = []
+
+	for entry in entries:
+		if not entry is Dictionary:
+			continue
+
+		var def: Dictionary = BuildingCatalog.get_def_by_id(
+			str(entry.get("building_type", ""))
+		)
+
+		if def.is_empty():
+			continue
+
+		var path: String = str(def.get("scene", ""))
+
+		if not ResourceLoader.exists(path):
+			push_warning("Partida: escena no encontrada " + path)
+			continue
+
+		var packed: PackedScene = load(path)
+
+		if packed == null:
+			continue
+
+		var cell: Vector2i = _cell_from_position(Vector3(
+			float(entry.get("position_x", 0.0)),
+			0.0,
+			float(entry.get("position_z", 0.0))
+		))
+
+		_spawn(
+			packed,
+			def,
+			cell,
+			_cell_to_position(cell),
+			float(entry.get("rotation_y", 0.0))
+		)
+
+		if str(def.get("category", "")) == BuildingCatalog.CATEGORY_ROAD:
+			road_cells.append(cell)
+
+	# Rehacer las conexiones de cada carretera cargada.
+	for cell in road_cells:
+		_refresh_roads_around(cell)
+
+	buildings_changed.emit()
+
+
+# Vaciar la ciudad actual (al empezar una partida nueva o al cargar).
+func clear_buildings() -> void:
+	for cell in buildings:
+		var item = buildings[cell]
+
+		if is_instance_valid(item):
+			item.queue_free()
+
+	buildings.clear()
+
+	_pending_sale = null
+	moving_item = null
+	_road_dragging = false
+	_road_drag_cells.clear()
+
+	buildings_changed.emit()

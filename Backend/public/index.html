@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ranking de partidas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen p-8">
+    <div class="max-w-4xl mx-auto">
+        <h1 class="text-3xl font-bold text-center mb-6">Ranking de partidas</h1>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-700 shadow-lg">
+            <table class="w-full text-left">
+                <thead class="bg-slate-800 text-slate-300 uppercase text-sm">
+                    <tr>
+                        <th class="px-4 py-3">#</th>
+                        <th class="px-4 py-3">Ciudad</th>
+                        <th class="px-4 py-3">Población</th>
+                        <th class="px-4 py-3">Dinero</th>
+                        <th class="px-4 py-3">Edificios</th>
+                    </tr>
+                </thead>
+                <tbody id="cuerpo" class="divide-y divide-slate-700"></tbody>
+            </table>
+        </div>
+
+        <p id="estado" class="text-center mt-4 text-slate-400"></p>
+
+        <div class="text-center mt-6">
+            <button id="recargar"
+                class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-4 py-2 rounded-lg transition">
+                Recargar
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const cuerpo = document.getElementById("cuerpo");
+        const estado = document.getElementById("estado");
+
+        // Colores para los tres primeros puestos.
+        const medallas = ["text-yellow-400", "text-slate-300", "text-orange-400"];
+
+        const formatear = (n) => Number(n).toLocaleString("es-MX");
+
+        async function cargarRanking() {
+            estado.textContent = "Cargando...";
+            cuerpo.textContent = "";
+
+            try {
+                const respuesta = await fetch("/leaderboard?limit=10");
+                const datos = await respuesta.json();
+
+                if (!datos.success) {
+                    estado.textContent = datos.message;
+                    return;
+                }
+
+                if (datos.leaderboard.length === 0) {
+                    estado.textContent = "Todavia no hay partidas guardadas.";
+                    return;
+                }
+
+                datos.leaderboard.forEach((ciudad, indice) => {
+                    const fila = document.createElement("tr");
+                    fila.className = "hover:bg-slate-800/60 transition";
+
+                    const valores = [
+                        indice + 1,
+                        `${ciudad.name} (#${ciudad.id})`,
+                        formatear(ciudad.population),
+                        formatear(ciudad.money),
+                        ciudad.building_count
+                    ];
+
+                    valores.forEach((valor, columna) => {
+                        const celda = document.createElement("td");
+                        celda.textContent = valor;
+                        celda.className = "px-4 py-3";
+
+                        if (columna === 0) {
+                            celda.classList.add("font-bold", medallas[indice] ?? "text-slate-400");
+                        }
+
+                        fila.appendChild(celda);
+                    });
+
+                    cuerpo.appendChild(fila);
+                });
+
+                estado.textContent = "";
+            } catch (error) {
+                estado.textContent = "No se pudo conectar con el servidor.";
+            }
+        }
+
+        document.getElementById("recargar").addEventListener("click", cargarRanking);
+        cargarRanking();
+    </script>
+</body>
+</html>

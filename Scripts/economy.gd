@@ -124,6 +124,18 @@ func reset() -> void:
 	money_changed.emit(money)
 
 
+# Fija el dinero a un valor guardado (partida cargada del backend).
+func load_money(value: int) -> void:
+
+	reset()
+
+	if value < 0:
+		return
+
+	money = value
+	money_changed.emit(money)
+
+
 # ============================================================
 # INTERNO
 # ============================================================

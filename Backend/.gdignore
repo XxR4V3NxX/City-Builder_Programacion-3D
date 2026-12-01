@@ -1,0 +1,2 @@
+# Evita que Godot escanee la carpeta del backend Node.js
+# (node_modules, package-lock.json, etc.). No afecta a PostgreSQL.

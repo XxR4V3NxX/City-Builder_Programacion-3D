@@ -101,7 +101,12 @@ func _ready() -> void:
 	# Crear una tarjeta por cada edificio y carretera disponible
 	for entry in _buildings:
 
+		# Las piezas que elige el autotiling no se muestran en la barra
+		if bool(entry.get("auto", false)):
+			continue
+
 		var scene_path: String = entry["scene"]
+		# ...el resto sigue igual
 
 		if not ResourceLoader.exists(scene_path):
 			continue

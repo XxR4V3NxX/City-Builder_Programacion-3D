@@ -4,3 +4,30 @@
 
 # Summer Engine local-only state (SummerGit, caches, locks)
 .summer/local/
+
+# NODE.JS
+Backend/node_modules/
+Backend/.env
+Backend/.env.*
+!.env.example
+
+Backend/*.log
+Backend/npm-debug.log*
+Backend/yarn-debug.log*
+Backend/yarn-error.log*
+
+# POSTGRESQL
+# Dumps locales de PostgreSQL
+*.dump
+*.sql.backup
+*.backup
+
+#SISTEMA OPERATIVO
+Thumbs.db
+Desktop.ini
+
+#EDITORES
+.vscode/
+.idea/
+*.swp
+*.swo

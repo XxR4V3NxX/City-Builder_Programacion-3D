@@ -68,6 +68,12 @@ func _ready() -> void:
 	call_deferred("_reposition_stats_panel")
 
 
+# Numero de habitantes de la ciudad (lo usa el guardado).
+func get_population() -> int:
+
+	return _residents.size()
+
+
 func _process(delta: float) -> void:
 
 	# La logica se actualiza cada update_interval segundos
