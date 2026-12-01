@@ -67,6 +67,10 @@ var _gain_timer: float = 0.0
 
 func _ready() -> void:
 
+	
+	$HBoxContainer.add_to_group("ui_blocker")
+	money_label.get_parent().add_to_group("ui_blocker")
+
 	# Sincronizar la barra cuando el placer cancela la construccion
 	if building_placer.has_signal("selection_changed"):
 		building_placer.connect(

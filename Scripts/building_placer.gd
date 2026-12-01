@@ -116,17 +116,24 @@ func _process_build() -> void:
 	if preview == null:
 		_hide_indicator()
 		return
-
+ 
 	var pos: Vector3 = snap_to_grid(get_mouse_world_position())
 	preview.global_position = pos
 	preview.rotation.y = deg_to_rad(rotation_y)
-
+ 
 	var cell: Vector2i = _cell_from_position(pos)
 	var check: Dictionary = _can_place_at(cell)
 	_show_indicator(pos, check["ok"])
-
-	# Colocar carreteras mientras se mantiene presionado el ratón.
-	if _road_dragging and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+ 
+	# Si el boton ya no esta presionado, el arrastre termino
+	# (por si el sistema de UI se quedo con el evento de soltar).
+	if _road_dragging and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		_road_dragging = false
+		return
+ 
+	# Arrastrar carreteras solo si el mouse esta sobre el mundo,
+	# no sobre la barra ni otros paneles.
+	if _road_dragging and not _mouse_over_ui():
 		_process_road_drag(pos)
 
 
@@ -145,6 +152,16 @@ func _process_move() -> void:
 # ============================================================
 # POSICION DEL MOUSE
 # ============================================================
+func _mouse_over_ui() -> bool:
+ 
+	var mouse_pos: Vector2 = get_viewport().get_mouse_position()
+ 
+	for node in get_tree().get_nodes_in_group("ui_blocker"):
+		if node is Control and node.is_visible_in_tree():
+			if (node as Control).get_global_rect().has_point(mouse_pos):
+				return true
+ 
+	return false
 
 func get_mouse_world_position() -> Vector3:
 	var mouse_position: Vector2 = get_viewport().get_mouse_position()
@@ -740,11 +757,23 @@ func _display_name_of(item: Node3D) -> String:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
+ 
+		# Soltar el clic izquierdo siempre termina el arrastre.
+		# Va antes de la revision de UI para que nunca quede "pegado".
+		if event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+			_road_dragging = false
+			return
+ 
 		if event.pressed:
+			# Un clic sobre la UI no debe construir ni vender nada en el mundo.
+			if _mouse_over_ui():
+				return
+ 
 			if event.button_index == MOUSE_BUTTON_LEFT:
 				_left_click()
 			elif event.button_index == MOUSE_BUTTON_RIGHT:
 				_right_click()
+ 
 	elif event is InputEventKey:
 		if event.pressed and not event.echo:
 			_key_pressed(event.keycode)
