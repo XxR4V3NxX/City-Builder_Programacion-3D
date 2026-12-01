@@ -67,7 +67,7 @@ var _gain_timer: float = 0.0
 
 func _ready() -> void:
 
-
+	
 	$HBoxContainer.add_to_group("ui_blocker")
 	money_label.get_parent().add_to_group("ui_blocker")
 
