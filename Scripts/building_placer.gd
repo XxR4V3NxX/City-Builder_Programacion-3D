@@ -40,6 +40,11 @@ const INDICATOR_HEIGHT: float = 0.06
 
 @onready var camera: Camera3D = $"../CameraRig/Camera3D"
 @onready var buildings_container: Node3D = $"../Ground/Buildings"
+@onready var road_sound: AudioStreamPlayer = get_node_or_null("RoadSound")
+
+# Sonido al colocar carreteras. Se carga por codigo porque el importador
+# de MP3 no procesa este archivo en el editor.
+const ROAD_SOUND_PATH: String = "res://MusicAndSounds/Sounds/RoadSound.mp3"
 
 
 # ============================================================
@@ -57,6 +62,7 @@ var selected_cost: int = 0
 var _road_dragging:bool = false
 var _road_drag_cells: Dictionary = {}
 var _road_drag_last_cell: Vector2i = Vector2i.ZERO
+var _road_sound_stroke_played: bool = false
 
 # Metadatos del edificio actualmente seleccionado
 # type: "house" | "store" | "road"  /  level: nivel de la vivienda
@@ -95,6 +101,7 @@ func _ready() -> void:
 	print("building placer activo")
 	add_to_group("building_placer")
 	Economy.money_changed.connect(_on_money_changed)
+	_setup_road_sound()
 	_create_indicator()
 
 
@@ -504,6 +511,7 @@ func _start_road_drag() -> void:
 
 	_road_dragging = true
 	_road_drag_cells.clear()
+	_road_sound_stroke_played = false
 
 	var pos: Vector3 = snap_to_grid(get_mouse_world_position())
 	_road_drag_last_cell = _cell_from_position(pos)
@@ -578,10 +586,34 @@ func _place_road_drag_cell(cell: Vector2i) -> void:
 	# Crear la carretera y registrar la celda.
 	_spawn(scene, def, cell, pos, rotation_y)
 
+	if str(def.get("category", "")) == BuildingCatalog.CATEGORY_ROAD:
+		_play_road_sound()
+
 	# Actualizar las conexiones de esta carretera y sus vecinas.
 	_refresh_roads_around(cell)
 
 	buildings_changed.emit()
+
+# Sonido al colocar una carretera (nunca al colocar edificios).
+# Durante un trazo largo suena una sola vez, al soltar la primera pieza.
+func _setup_road_sound() -> void:
+	if road_sound == null or road_sound.stream != null:
+		return
+
+	if FileAccess.file_exists(ROAD_SOUND_PATH):
+		road_sound.stream = AudioStreamMP3.load_from_file(ROAD_SOUND_PATH)
+
+
+func _play_road_sound() -> void:
+	if road_sound == null or road_sound.stream == null:
+		return
+
+	if _road_dragging and _road_sound_stroke_played:
+		return
+
+	_road_sound_stroke_played = true
+	road_sound.play()
+
 
 func _spawn(scene: PackedScene, def: Dictionary, cell: Vector2i, pos: Vector3, rot_deg: float) -> Node3D:
 	var item: Node3D = scene.instantiate()
