@@ -38,6 +38,8 @@ var dragging: bool = false
 var _left_down: bool = false
 var _left_start: Vector2 = Vector2.ZERO
 var _pan_active: bool = false
+var _touch_down: bool = false
+var _mouse_down: bool = false
 var _placer: Node = null
 
 
@@ -49,7 +51,7 @@ func _process(delta: float) -> void:
 
 	# Si el boton se solto sobre la UI el evento no llega aqui:
 	# cerrar el arrastre para que no quede pegado.
-	if _left_down and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+	if _left_down and not _pointer_down():
 		_end_left_drag()
 
 	var direction := Vector3.ZERO
@@ -101,7 +103,30 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 
+	# Dedo: presionar y arrastrar mueve la camara igual que el clic izquierdo.
+	if event is InputEventScreenTouch:
+		_touch_down = event.pressed
+
+		if event.pressed:
+			_begin_left_drag(event.position)
+		else:
+			_end_left_drag()
+
+		return
+
+	if event is InputEventScreenDrag:
+		# Solo si el dedo empezo sobre el mundo: un arrastre que nace
+		# en un boton no debe mover la camara.
+		if _left_down:
+			_update_pan(event.position, event.relative)
+
+		return
+
 	if event is InputEventMouseButton:
+
+		# El clic emulado desde el dedo ya se atiende como touch.
+		if event.device == InputEvent.DEVICE_ID_EMULATION:
+			return
 
 		# Clic izquierdo / un dedo: empezar a medir si es toque o arrastre
 		if event.button_index == MOUSE_BUTTON_LEFT:
@@ -130,20 +155,45 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 	if event is InputEventMouseMotion:
+		if event.device == InputEvent.DEVICE_ID_EMULATION:
+			return
 
-		# Al superar el umbral el clic se convierte en arrastre.
-		if _left_down and not _pan_active:
+		_update_pan(event.position, event.relative)
 
-			if event.position.distance_to(_left_start) > PAN_SLOP:
 
-				# Con una carretera seleccionada el arrastre dibuja,
-				# asi que la camara no se mueve.
-				if not _is_drawing_road():
-					_pan_active = true
-					pan_started.emit()
+# Al superar el umbral el clic/dedo se convierte en arrastre de camara.
+func _update_pan(pointer_pos: Vector2, relative: Vector2) -> void:
+	if _left_down and not _pan_active:
+		if pointer_pos.distance_to(_left_start) > PAN_SLOP:
 
-		if _pan_active or dragging:
-			drag_camera(event.relative)
+			# Con una carretera seleccionada el arrastre dibuja,
+			# asi que la camara no se mueve.
+			if not _is_drawing_road():
+				_pan_active = true
+				pan_started.emit()
+
+	if _pan_active or dragging:
+		drag_camera(relative)
+
+
+# Puntero presionado: dedo si el ultimo input vino de touch, o clic.
+func _pointer_down() -> bool:
+	return _touch_down or _mouse_down
+
+
+# Estado crudo del boton: se lee antes que la UI para que un soltar
+# consumido por un boton no deje la camara "pegada".
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		_touch_down = event.pressed
+		return
+
+	if event is InputEventScreenDrag:
+		_touch_down = true
+		return
+
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		_mouse_down = event.pressed
 
 
 func _begin_left_drag(position: Vector2) -> void:

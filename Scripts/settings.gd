@@ -31,13 +31,20 @@ func _ready() -> void:
 func apply() -> void:
 	var win: Window = get_window()
 
-	if fullscreen:
-		win.mode = Window.MODE_FULLSCREEN
-	else:
-		# Primero volver a ventana; si no, el tamano se ignora
-		win.mode = Window.MODE_WINDOWED
-		win.size = RESOLUTIONS[resolution_index]
-		win.move_to_center()
+	# En movil la app ya ocupa toda la pantalla: cambiar el modo de ventana
+	# recrea la superficie y en algunos equipos provoca tearing.
+	if not OS.has_feature("mobile"):
+		if fullscreen:
+			win.mode = Window.MODE_FULLSCREEN
+		else:
+			# Primero volver a ventana; si no, el tamano se ignora
+			win.mode = Window.MODE_WINDOWED
+			win.size = RESOLUTIONS[resolution_index]
+			win.move_to_center()
+
+	# Cualquier cambio de ventana puede reiniciar el swapchain:
+	# se vuelve a pedir vsync para evitar tearing.
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
 
 	changed.emit()
 

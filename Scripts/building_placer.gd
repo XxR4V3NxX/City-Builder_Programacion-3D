@@ -73,6 +73,14 @@ var _road_drag_last_cell: Vector2i = Vector2i.ZERO
 # Toque pendiente: se resuelve al soltar, salvo que sea un arrastre de camara
 var _tap_pending: bool = false
 
+# Ultima posicion conocida del puntero (raton o dedo) en coords del lienzo.
+# En movil get_viewport().get_mouse_position() no sigue al dedo, asi que
+# todas las consultas al mundo usan esta posicion.
+var _pointer_pos: Vector2 = Vector2.ZERO
+var _pointer_known: bool = false
+var _pointer_from_touch: bool = false
+var _touch_down: bool = false
+
 # Metadatos del edificio actualmente seleccionado
 # type: "house" | "store" | "road"  /  level: nivel de la vivienda
 var selected_type: String = ""
@@ -120,7 +128,7 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	# Si el clic se solto sobre la UI, el evento de soltar no llega aqui.
-	if _tap_pending and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+	if _tap_pending and not _pointer_down():
 		_tap_pending = false
 
 	match mode:
@@ -151,7 +159,7 @@ func _process_build() -> void:
  
 	# Si el boton ya no esta presionado, el arrastre termino
 	# (por si el sistema de UI se quedo con el evento de soltar).
-	if _road_dragging and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+	if _road_dragging and not _pointer_down():
 		_road_dragging = false
 		return
  
@@ -166,6 +174,14 @@ func _process_move() -> void:
 		_hide_indicator()
 		return
 
+	# En movil el elemento sigue al dedo solo mientras se presiona y
+	# nunca se mueve cuando el dedo esta sobre la UI (barra, botones...).
+	if _pointer_from_touch and not _touch_down:
+		return
+
+	if _mouse_over_ui():
+		return
+
 	var pos: Vector3 = snap_to_grid(get_mouse_world_position())
 	moving_item.global_position = pos
 
@@ -176,20 +192,88 @@ func _process_move() -> void:
 # ============================================================
 # POSICION DEL MOUSE
 # ============================================================
-func _mouse_over_ui() -> bool:
- 
-	var mouse_pos: Vector2 = get_viewport().get_mouse_position()
- 
+func _mouse_over_ui(point: Vector2 = Vector2.INF) -> bool:
+	var pos: Vector2 = point
+
+	if pos == Vector2.INF:
+		pos = _pointer_pos if _pointer_known else get_viewport().get_mouse_position()
+
 	for node in get_tree().get_nodes_in_group("ui_blocker"):
 		if node is Control and node.is_visible_in_tree():
-			if (node as Control).get_global_rect().has_point(mouse_pos):
+			if (node as Control).get_global_rect().has_point(pos):
 				return true
- 
+
+	# Recorrido generico: cualquier Control visible que reciba el puntero
+	# bloquea el mundo, sin depender de mantener el grupo ui_blocker.
+	var layer := get_node_or_null("../UI")
+	if layer != null:
+		return _ui_blocks_point(layer, pos)
+
 	return false
 
 
+func _ui_blocks_point(node: Node, point: Vector2) -> bool:
+	for child in node.get_children():
+		if child is Control:
+			var control := child as Control
+
+			if control.is_visible_in_tree():
+				if (
+					control.mouse_filter != Control.MOUSE_FILTER_IGNORE
+					and control.get_global_rect().has_point(point)
+				):
+					return true
+
+				if _ui_blocks_point(control, point):
+					return true
+		elif child.get_child_count() > 0:
+			if _ui_blocks_point(child, point):
+				return true
+
+	return false
+
+
+# Puntero presionado: dedo si el ultimo input vino de touch, o clic.
+func _pointer_down() -> bool:
+	if _pointer_from_touch:
+		return _touch_down
+
+	return Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+
+
+# Rastrea el puntero aunque el evento lo consuma la UI.
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		# Los eventos emulados desde el dedo ya se leen como touch.
+		if event.device == InputEvent.DEVICE_ID_EMULATION:
+			return
+
+		_pointer_pos = event.position
+		_pointer_known = true
+		_pointer_from_touch = false
+		return
+
+	if event is InputEventScreenTouch or event is InputEventScreenDrag:
+		var point: Vector2 = event.position
+
+		if event is InputEventScreenTouch:
+			_touch_down = event.pressed
+		else:
+			_touch_down = true
+
+		# Un dedo sobre la UI no mueve la vista previa ni el elemento.
+		if _mouse_over_ui(point):
+			return
+
+		_pointer_pos = point
+		_pointer_known = true
+		_pointer_from_touch = true
+
+
 func get_mouse_world_position() -> Vector3:
-	var mouse_position: Vector2 = get_viewport().get_mouse_position()
+	var mouse_position: Vector2 = (
+		_pointer_pos if _pointer_known else get_viewport().get_mouse_position()
+	)
 	var ray_origin: Vector3 = camera.project_ray_origin(mouse_position)
 	var ray_direction: Vector3 = camera.project_ray_normal(mouse_position)
 
@@ -901,24 +985,52 @@ func _display_name_of(item: Node3D) -> String:
 # ============================================================
 
 func _unhandled_input(event: InputEvent) -> void:
+	# Dedo: mismo flujo que el clic izquierdo, con la posicion del toque.
+	if event is InputEventScreenTouch:
+		_touch_down = event.pressed
+		_pointer_from_touch = true
+
+		if event.pressed:
+			if _mouse_over_ui(event.position):
+				return
+
+			_begin_tap()
+		else:
+			_finish_tap()
+
+		return
+
+	if event is InputEventScreenDrag:
+		_touch_down = true
+		_pointer_from_touch = true
+		return
+
 	if event is InputEventMouseButton:
- 
+
+		# Los clics emulados desde el dedo ya se atienden como toque.
+		if event.device == InputEvent.DEVICE_ID_EMULATION:
+			return
+
+		_pointer_pos = event.position
+		_pointer_known = true
+		_pointer_from_touch = false
+
 		# Soltar el clic izquierdo resuelve el toque pendiente.
 		# Va antes de la revision de UI para que nunca quede "pegado".
 		if event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
 			_finish_tap()
 			return
- 
+
 		if event.pressed:
 			# Un clic sobre la UI no debe construir ni vender nada en el mundo.
-			if _mouse_over_ui():
+			if _mouse_over_ui(event.position):
 				return
- 
+
 			if event.button_index == MOUSE_BUTTON_LEFT:
 				_begin_tap()
 			elif event.button_index == MOUSE_BUTTON_RIGHT:
 				_right_click()
- 
+
 	elif event is InputEventKey:
 		if event.pressed and not event.echo:
 			_key_pressed(event.keycode)
@@ -945,6 +1057,10 @@ func _finish_tap() -> void:
 	_tap_pending = false
 
 	if was_tap:
+		# Soltar sobre la UI no coloca ni mueve nada en el mundo.
+		if _mouse_over_ui():
+			return
+
 		_left_click()
 	else:
 		_road_dragging = false

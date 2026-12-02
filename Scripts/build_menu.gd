@@ -364,7 +364,11 @@ func _create_thumbnail(scene: PackedScene) -> ViewportTexture:
 	viewport.size = Vector2i(THUMB_SIZE, THUMB_SIZE)
 	viewport.transparent_bg = true
 	viewport.own_world_3d = true
-	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+
+	# La miniatura es fija: se dibuja una vez y se refresca una sola vez
+	# mas en el frame siguiente (materiales ya listos). En movil esto
+	# evita 10 renders 3D extra por frame.
+	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	add_child(viewport)
 
 	# Iluminacion suave para que el modelo se vea bien
@@ -410,7 +414,17 @@ func _create_thumbnail(scene: PackedScene) -> ViewportTexture:
 	)
 	camera.current = true
 
+	_refresh_thumbnail_once(viewport)
+
 	return viewport.get_texture()
+
+
+# Un unico render extra al frame siguiente: ya estan los materiales listos.
+func _refresh_thumbnail_once(viewport: SubViewport) -> void:
+	await get_tree().process_frame
+
+	if is_instance_valid(viewport):
+		viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 # ============================================================
