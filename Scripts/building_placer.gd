@@ -163,6 +163,7 @@ func _mouse_over_ui() -> bool:
  
 	return false
 
+
 func get_mouse_world_position() -> Vector3:
 	var mouse_position: Vector2 = get_viewport().get_mouse_position()
 	var ray_origin: Vector3 = camera.project_ray_origin(mouse_position)
@@ -921,18 +922,8 @@ func _road_cells() -> Dictionary:
 	return roads
 
 
-# True si el mouse esta sobre un elemento de UI (barra de construccion, paneles).
-# Busca los nodos del grupo "ui_blocker" y revisa si contienen el mouse.
-func _mouse_over_ui() -> bool:
 
-	var mouse_pos: Vector2 = get_viewport().get_mouse_position()
 
-	for node in get_tree().get_nodes_in_group("ui_blocker"):
-		if node is Control and node.is_visible_in_tree():
-			if (node as Control).get_global_rect().has_point(mouse_pos):
-				return true
-
-	return false
 
 
 # Recalcula la pieza de la celda cambiada y de sus vecinas que sean carretera
