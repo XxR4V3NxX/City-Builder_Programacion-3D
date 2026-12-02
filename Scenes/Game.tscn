@@ -14,6 +14,7 @@
 [ext_resource type="PackedScene" uid="uid://b1ogp1m1ybkul" path="res://Scenes/Cars/Car_Wagon.tscn" id="9_car4"]
 [ext_resource type="PackedScene" uid="uid://clq68xq1n0w13" path="res://Scenes/Cars/Hatchback_Car.tscn" id="10_car5"]
 [ext_resource type="AudioStream" uid="uid://d12im6owuxixw" path="res://MusicAndSounds/Music/ambient_aerhead_fragments.wav" id="11_music"]
+[ext_resource type="AudioStream" uid="uid://c3ptgvbrq68ug" path="res://MusicAndSounds/Sounds/BuilSound.wav" id="12_buildsnd"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dahhg"]
 albedo_color = Color(0.42, 0.55, 0.34, 1)
@@ -71,6 +72,10 @@ size = 25.0
 script = ExtResource("2_gl6un")
 
 [node name="RoadSound" type="AudioStreamPlayer" parent="BuildingPlacer" unique_id=1598619611]
+volume_db = -4.0
+
+[node name="BuildSound" type="AudioStreamPlayer" parent="BuildingPlacer" unique_id=1124620597]
+stream = ExtResource("12_buildsnd")
 volume_db = -4.0
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1100949594]

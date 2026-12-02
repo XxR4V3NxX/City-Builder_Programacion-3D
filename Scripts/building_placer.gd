@@ -41,10 +41,17 @@ const INDICATOR_HEIGHT: float = 0.06
 @onready var camera: Camera3D = $"../CameraRig/Camera3D"
 @onready var buildings_container: Node3D = $"../Ground/Buildings"
 @onready var road_sound: AudioStreamPlayer = get_node_or_null("RoadSound")
+@onready var build_sound: AudioStreamPlayer = get_node_or_null("BuildSound")
 
 # Sonido al colocar carreteras. Se carga por codigo porque el importador
 # de MP3 no procesa este archivo en el editor.
 const ROAD_SOUND_PATH: String = "res://MusicAndSounds/Sounds/RoadSound.mp3"
+
+# Duracion de la animacion si el sonido de construccion no esta disponible.
+const BUILD_EFFECT_FALLBACK_SECONDS: float = 1.0
+
+# Revela el edificio de abajo hacia arriba mientras suena BuilSound.
+const BuildEffect = preload("res://Scripts/build_effect.gd")
 
 
 # ============================================================
@@ -62,7 +69,6 @@ var selected_cost: int = 0
 var _road_dragging:bool = false
 var _road_drag_cells: Dictionary = {}
 var _road_drag_last_cell: Vector2i = Vector2i.ZERO
-var _road_sound_stroke_played: bool = false
 
 # Metadatos del edificio actualmente seleccionado
 # type: "house" | "store" | "road"  /  level: nivel de la vivienda
@@ -511,7 +517,6 @@ func _start_road_drag() -> void:
 
 	_road_dragging = true
 	_road_drag_cells.clear()
-	_road_sound_stroke_played = false
 
 	var pos: Vector3 = snap_to_grid(get_mouse_world_position())
 	_road_drag_last_cell = _cell_from_position(pos)
@@ -586,16 +591,13 @@ func _place_road_drag_cell(cell: Vector2i) -> void:
 	# Crear la carretera y registrar la celda.
 	_spawn(scene, def, cell, pos, rotation_y)
 
-	if str(def.get("category", "")) == BuildingCatalog.CATEGORY_ROAD:
-		_play_road_sound()
-
 	# Actualizar las conexiones de esta carretera y sus vecinas.
 	_refresh_roads_around(cell)
 
 	buildings_changed.emit()
 
-# Sonido al colocar una carretera (nunca al colocar edificios).
-# Durante un trazo largo suena una sola vez, al soltar la primera pieza.
+# Sonido al colocar una carretera (nunca al colocar edificios): suena al
+# empezar el arrastre y se repite cuando termina la reproduccion anterior.
 func _setup_road_sound() -> void:
 	if road_sound == null or road_sound.stream != null:
 		return
@@ -608,14 +610,43 @@ func _play_road_sound() -> void:
 	if road_sound == null or road_sound.stream == null:
 		return
 
-	if _road_dragging and _road_sound_stroke_played:
+	# Mientras suena no se reinicia: al terminar vuelve a sonar si se sigue
+	# colocando y tambien al soltar una carretera que se estaba moviendo.
+	if road_sound.playing:
 		return
 
-	_road_sound_stroke_played = true
 	road_sound.play()
 
 
-func _spawn(scene: PackedScene, def: Dictionary, cell: Vector2i, pos: Vector3, rot_deg: float) -> Node3D:
+func _play_build_sound() -> float:
+	if build_sound == null or build_sound.stream == null:
+		return BUILD_EFFECT_FALLBACK_SECONDS
+
+	build_sound.play()
+	return build_sound.stream.get_length()
+
+
+func _start_build_effect(item: Node3D, seconds: float) -> void:
+	if item == null or not is_instance_valid(item):
+		return
+
+	var bounds: AABB = item.get_meta("local_aabb", AABB())
+	var bottom_y: float = (item.global_transform * bounds.position).y
+
+	var effect: Node = BuildEffect.new()
+	effect.name = "BuildEffect"
+	item.add_child(effect)
+	effect.call("start", bottom_y, bounds.size.y, seconds)
+
+
+func _spawn(
+	scene: PackedScene,
+	def: Dictionary,
+	cell: Vector2i,
+	pos: Vector3,
+	rot_deg: float,
+	with_effects: bool = true
+) -> Node3D:
 	var item: Node3D = scene.instantiate()
 	buildings_container.add_child(item)
 	item.global_position = pos
@@ -623,6 +654,12 @@ func _spawn(scene: PackedScene, def: Dictionary, cell: Vector2i, pos: Vector3, r
 
 	_apply_meta(item, def, cell)
 	buildings[cell] = item
+
+	if with_effects:
+		if str(def.get("category", "")) == BuildingCatalog.CATEGORY_ROAD:
+			_play_road_sound()
+		else:
+			_start_build_effect(item, _play_build_sound())
 
 	return item
 
@@ -765,6 +802,7 @@ func _drop_move() -> void:
 
 	# Actualizar las carreteras del origen y del destino.
 	if was_road:
+		_play_road_sound()
 		_refresh_roads_around(old_cell)
 		_refresh_roads_around(cell)
 
@@ -1146,7 +1184,8 @@ func load_from_data(entries: Array) -> void:
 			def,
 			cell,
 			_cell_to_position(cell),
-			float(entry.get("rotation_y", 0.0))
+			float(entry.get("rotation_y", 0.0)),
+			false
 		)
 
 		if str(def.get("category", "")) == BuildingCatalog.CATEGORY_ROAD:
