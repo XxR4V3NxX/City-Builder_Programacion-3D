@@ -1197,6 +1197,9 @@ func load_from_data(entries: Array) -> void:
 
 	buildings_changed.emit()
 
+# Gira la pieza seleccionada o en movimiento (usado por los botones tactiles)
+func rotate_by(amount: float) -> void:
+	_rotate(amount)
 
 # Vaciar la ciudad actual (al empezar una partida nueva o al cargar).
 func clear_buildings() -> void:

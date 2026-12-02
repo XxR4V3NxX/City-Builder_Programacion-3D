@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://sumf85hy48wa" path="res://Scripts/building_placer.gd" id="2_gl6un"]
 [ext_resource type="Script" uid="uid://bxk24mmgrfqyc" path="res://Scripts/camera_controller.gd" id="2_j5yw3"]
 [ext_resource type="Script" uid="uid://bueyrlapgw0gn" path="res://Scripts/build_menu.gd" id="4_kldst"]
+[ext_resource type="Script" uid="uid://e7tydmoy1o7w" path="res://Scripts/touch_rotate_buttons.gd" id="5_alh3a"]
 [ext_resource type="Script" uid="uid://diyceu0dwnlbw" path="res://Scenes/city_activity.gd" id="5_b2bpf"]
 [ext_resource type="Script" uid="uid://dhhl1dhgsjwy8" path="res://Scripts/build_overlay.gd" id="5_dahhg"]
 [ext_resource type="PackedScene" uid="uid://bvckowi5sbcs5" path="res://Scenes/Cars/Car_Sedan.tscn" id="6_car1"]
@@ -15,6 +16,8 @@
 [ext_resource type="PackedScene" uid="uid://clq68xq1n0w13" path="res://Scenes/Cars/Hatchback_Car.tscn" id="10_car5"]
 [ext_resource type="AudioStream" uid="uid://d12im6owuxixw" path="res://MusicAndSounds/Music/ambient_aerhead_fragments.wav" id="11_music"]
 [ext_resource type="AudioStream" uid="uid://c3ptgvbrq68ug" path="res://MusicAndSounds/Sounds/BuilSound.wav" id="12_buildsnd"]
+[ext_resource type="Texture2D" uid="uid://boa8xbvfe5w5u" path="res://UI/icons/rotate-left.png" id="13_rotl"]
+[ext_resource type="Texture2D" uid="uid://cmv0vlpfi0rnx" path="res://UI/icons/rotate-right.png" id="14_rotr"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dahhg"]
 albedo_color = Color(0.42, 0.55, 0.34, 1)
@@ -140,6 +143,15 @@ vertical_scroll_mode = 0
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 8
+
+[node name="RotateButtons" type="Control" parent="UI" unique_id=2042459298]
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("5_alh3a")
+rotate_left_icon = ExtResource("13_rotl")
+rotate_right_icon = ExtResource("14_rotr")
+always_show = true
 
 [node name="Overlay" type="Control" parent="UI" unique_id=1334775523]
 layout_mode = 3
