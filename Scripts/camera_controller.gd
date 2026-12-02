@@ -2,7 +2,7 @@ extends Node3D
 
 
 # ============================================================
-# CONFIGURACIÓN
+# CONFIGURACION
 # ============================================================
 
 @export var move_speed: float = 15.0
@@ -11,6 +11,13 @@ extends Node3D
 @export var zoom_speed: float = 2.0
 @export var min_zoom: float = 8.0
 @export var max_zoom: float = 40.0
+
+# Pixeles que hay que mover el puntero/dedo antes de que el clic
+# cuente como arrastre y no como un toque para construir/vender.
+const PAN_SLOP: float = 10.0
+
+# Avisa al BuildingPlacer de que el clic se convirtio en arrastre.
+signal pan_started
 
 
 # ============================================================
@@ -24,14 +31,26 @@ extends Node3D
 # VARIABLES
 # ============================================================
 
+# Arrastre con el boton central (escritorio)
 var dragging: bool = false
+
+# Arrastre con clic izquierdo / un dedo
+var _left_down: bool = false
+var _left_start: Vector2 = Vector2.ZERO
+var _pan_active: bool = false
+var _placer: Node = null
 
 
 # ============================================================
-# MOVIMIENTO
+# MOVIMIENTO CON TECLADO
 # ============================================================
 
 func _process(delta: float) -> void:
+
+	# Si el boton se solto sobre la UI el evento no llega aqui:
+	# cerrar el arrastre para que no quede pegado.
+	if _left_down and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		_end_left_drag()
 
 	var direction := Vector3.ZERO
 
@@ -57,7 +76,7 @@ func _process(delta: float) -> void:
 
 		direction = direction.normalized()
 
-		# Movimiento relativo a la orientación de la cámara
+		# Movimiento relativo a la orientacion de la camara
 		var forward: Vector3 = -camera.global_transform.basis.z
 		var right: Vector3 = camera.global_transform.basis.x
 
@@ -77,49 +96,80 @@ func _process(delta: float) -> void:
 
 
 # ============================================================
-# INPUT DEL MOUSE
+# INPUT DEL MOUSE / TOUCH
 # ============================================================
 
 func _unhandled_input(event: InputEvent) -> void:
 
-	# --------------------------------------------------------
-	# BOTONES DEL MOUSE
-	# --------------------------------------------------------
-
 	if event is InputEventMouseButton:
 
-		# Botón central = activar/desactivar arrastre
-		if event.button_index == MOUSE_BUTTON_MIDDLE:
+		# Clic izquierdo / un dedo: empezar a medir si es toque o arrastre
+		if event.button_index == MOUSE_BUTTON_LEFT:
+
+			if event.pressed:
+				_begin_left_drag(event.position)
+			else:
+				_end_left_drag()
+
+		# Boton central = arrastre clasico de escritorio
+		elif event.button_index == MOUSE_BUTTON_MIDDLE:
 
 			dragging = event.pressed
 
-
 		# Rueda hacia arriba = acercar
-		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+		elif event.button_index == MOUSE_BUTTON_WHEEL_UP:
 
 			if event.pressed:
 				zoom_camera(-zoom_speed)
 
-
 		# Rueda hacia abajo = alejar
-		if event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 
 			if event.pressed:
 				zoom_camera(zoom_speed)
 
 
-	# --------------------------------------------------------
-	# MOVIMIENTO DEL MOUSE
-	# --------------------------------------------------------
-
 	if event is InputEventMouseMotion:
 
-		if dragging:
+		# Al superar el umbral el clic se convierte en arrastre.
+		if _left_down and not _pan_active:
+
+			if event.position.distance_to(_left_start) > PAN_SLOP:
+
+				# Con una carretera seleccionada el arrastre dibuja,
+				# asi que la camara no se mueve.
+				if not _is_drawing_road():
+					_pan_active = true
+					pan_started.emit()
+
+		if _pan_active or dragging:
 			drag_camera(event.relative)
 
 
+func _begin_left_drag(position: Vector2) -> void:
+	_left_down = true
+	_pan_active = false
+	_left_start = position
+
+
+func _end_left_drag() -> void:
+	_left_down = false
+	_pan_active = false
+
+
+func _is_drawing_road() -> bool:
+	if _placer == null or not is_instance_valid(_placer):
+		_placer = get_tree().get_first_node_in_group("building_placer")
+
+	return (
+		_placer != null
+		and _placer.has_method("is_road_dragging")
+		and _placer.is_road_dragging()
+	)
+
+
 # ============================================================
-# ARRASTRAR CÁMARA
+# ARRASTRAR CAMARA
 # ============================================================
 
 func drag_camera(mouse_delta: Vector2) -> void:
@@ -134,13 +184,11 @@ func drag_camera(mouse_delta: Vector2) -> void:
 	right = right.normalized()
 	forward = forward.normalized()
 
-	# Movimiento horizontal
-	var movement: Vector3 = (
-		right * mouse_delta.x
-		+ forward * mouse_delta.y
-	)
-
-	global_position -= movement * drag_speed
+	# Arrastrar como si se agarrara el mapa: el mundo sigue al dedo.
+	global_position += (
+		forward * mouse_delta.y
+		- right * mouse_delta.x
+	) * drag_speed
 
 
 # ============================================================

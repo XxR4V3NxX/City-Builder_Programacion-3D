@@ -70,6 +70,9 @@ var _road_dragging:bool = false
 var _road_drag_cells: Dictionary = {}
 var _road_drag_last_cell: Vector2i = Vector2i.ZERO
 
+# Toque pendiente: se resuelve al soltar, salvo que sea un arrastre de camara
+var _tap_pending: bool = false
+
 # Metadatos del edificio actualmente seleccionado
 # type: "house" | "store" | "road"  /  level: nivel de la vivienda
 var selected_type: String = ""
@@ -110,8 +113,16 @@ func _ready() -> void:
 	_setup_road_sound()
 	_create_indicator()
 
+	var rig := get_node_or_null("../CameraRig")
+	if rig != null and rig.has_signal("pan_started"):
+		rig.pan_started.connect(_on_camera_pan_started)
+
 
 func _process(_delta: float) -> void:
+	# Si el clic se solto sobre la UI, el evento de soltar no llega aqui.
+	if _tap_pending and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		_tap_pending = false
+
 	match mode:
 		Mode.BUILD:
 			_process_build()
@@ -892,10 +903,10 @@ func _display_name_of(item: Node3D) -> String:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
  
-		# Soltar el clic izquierdo siempre termina el arrastre.
+		# Soltar el clic izquierdo resuelve el toque pendiente.
 		# Va antes de la revision de UI para que nunca quede "pegado".
 		if event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
-			_road_dragging = false
+			_finish_tap()
 			return
  
 		if event.pressed:
@@ -904,13 +915,44 @@ func _unhandled_input(event: InputEvent) -> void:
 				return
  
 			if event.button_index == MOUSE_BUTTON_LEFT:
-				_left_click()
+				_begin_tap()
 			elif event.button_index == MOUSE_BUTTON_RIGHT:
 				_right_click()
  
 	elif event is InputEventKey:
 		if event.pressed and not event.echo:
 			_key_pressed(event.keycode)
+
+
+func _on_camera_pan_started() -> void:
+	# El clic se convirtio en arrastre de camara: no construir ni vender.
+	_tap_pending = false
+
+
+func _begin_tap() -> void:
+	# Las carreteras se dibujan arrastrando: el trazo empieza al presionar.
+	if mode == Mode.BUILD and selected_type == BuildingCatalog.CATEGORY_ROAD:
+		_tap_pending = false
+		_left_click()
+		return
+
+	# El resto de acciones espera a saber si fue un toque o un arrastre.
+	_tap_pending = true
+
+
+func _finish_tap() -> void:
+	var was_tap: bool = _tap_pending
+	_tap_pending = false
+
+	if was_tap:
+		_left_click()
+	else:
+		_road_dragging = false
+
+
+# La camara pregunta si se esta dibujando una carretera: en ese caso no arrastra.
+func is_road_dragging() -> bool:
+	return _road_dragging
 
 
 func _left_click() -> void:
